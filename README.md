@@ -33,15 +33,14 @@ npm install
 npm run dev      # dev server with hot reload
 ```
 
-| Command           | What it does                                   |
-| ----------------- | ---------------------------------------------- |
-| `npm run dev`     | Start the Vite dev server                      |
-| `npm run build`   | Production build into `.cloudflare/output/v1/` |
-| `npm run preview` | Serve the production build locally             |
-| `npm run deploy`  | Build and deploy to Cloudflare (`cf deploy`)   |
-| `npm test`        | Run the tests once (Vitest + Testing Library)  |
-| `npm run lint`    | ESLint                                         |
-| `npm run format`  | Format everything with Prettier                |
+| Command           | What it does                                  |
+| ----------------- | --------------------------------------------- |
+| `npm run dev`     | Start the Vite dev server                     |
+| `npm run build`   | Production build into `build/`                |
+| `npm run preview` | Serve the production build locally            |
+| `npm test`        | Run the tests once (Vitest + Testing Library) |
+| `npm run lint`    | ESLint                                        |
+| `npm run format`  | Format everything with Prettier               |
 
 ## How it works
 
@@ -283,29 +282,24 @@ npm run dev      # dev server with hot reload
 
 ## Deployment
 
-The site runs on Cloudflare as a Worker that serves the built files
-(`cloudflare.config.ts`). Cloudflare's Git integration (Workers Builds) builds
-and deploys it from this repository: every push to `master` goes live, and other
-branches get preview URLs. It runs `npx cf build`, then
-`npx cf deploy --prebuilt`, using the Cloudflare CLI (`cf`, a dev dependency).
-No Cloudflare token is stored in GitHub.
+The site runs on Cloudflare as a Worker that serves the built files.
+Cloudflare's Git integration (Workers Builds) builds and deploys it from this
+repository: every push to `master` goes live, and other branches get preview
+URLs. No Cloudflare token is stored in GitHub.
+
+The repository has no Cloudflare config file. When Cloudflare deploys,
+`npx wrangler deploy` detects the Vite project and, in its own copy of the
+repository, adds what it needs (the Cloudflare Vite plugin and a
+`wrangler.jsonc`), rebuilds and uploads the site.
 
 To connect the repository (once): in the Cloudflare dashboard, go to **Workers &
 Pages** → **Create application** → **GitHub**, pick this repository, keep the
-Worker name `infodump` (it must match `cloudflare.config.ts`) and the filled-in
-`cf` commands, set the production branch to `master`, and select **Save and
-Deploy**.
+name `infodump`, set the build command to `npm run build`, keep the default
+deploy and preview commands, set the production branch to `master`, and select
+**Save and Deploy**.
 
 GitHub Actions (`.github/workflows/ci.yml`) checks every push to `master` and
-every pull request: lint, format check, tests, a Cloudflare build and a dry-run
-deploy. It doesn't deploy.
-
-To deploy by hand from your own machine:
-
-```sh
-npx cf auth login   # once: approve access in the browser
-npm run deploy      # build, then upload and deploy
-```
+every pull request: lint, format check, tests and a build. It doesn't deploy.
 
 ## Support
 

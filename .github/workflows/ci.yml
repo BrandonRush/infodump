@@ -11,8 +11,6 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    env:
-      CF_SEND_TELEMETRY: 'false'
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -23,7 +21,6 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm test
-      # Checks that the Cloudflare build works. Deploying is left to Cloudflare's
-      # Git integration (Workers Builds), so no Cloudflare token is stored here.
-      - run: npx cf build
-      - run: npx cf deploy --prebuilt --dry-run
+      # Checks that the site builds. Deploying is left to Cloudflare's Git
+      # integration (Workers Builds), so no Cloudflare token is stored here.
+      - run: npm run build

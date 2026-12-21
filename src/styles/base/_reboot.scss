@@ -1,0 +1,83 @@
+@use '../utils/colors' as *;
+
+// Minimal reset: the parts of Bootstrap's "reboot" that this app relied on
+// back when Bootstrap's stylesheet was loaded from a CDN.
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  line-height: 1.15;
+  -webkit-text-size-adjust: 100%;
+  // Dark scrollbars, form controls and selection UI.
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  color: tone('text');
+  // The whole site is monospace.
+  font-family:
+    ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Monaco, Consolas,
+    'Liberation Mono', 'DejaVu Sans Mono', 'Courier New', monospace;
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: left;
+}
+
+h1,
+h2,
+h3 {
+  margin-top: 0;
+  margin-bottom: 0.5rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+h1 {
+  font-size: 2.5rem;
+}
+
+p {
+  margin-top: 0;
+  margin-bottom: 1rem;
+}
+
+address {
+  font-style: normal;
+  line-height: inherit;
+}
+
+a {
+  color: tone('accent');
+  text-decoration: none;
+}
+
+img {
+  vertical-align: middle;
+  border-style: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+button,
+input {
+  margin: 0;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+::selection {
+  background: tone('accent');
+  color: tone('on-accent');
+}
+
+.mr-2 {
+  margin-right: 0.5rem;
+}

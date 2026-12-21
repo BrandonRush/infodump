@@ -1,0 +1,566 @@
+@use '../utils/colors' as *;
+
+// The richer ways of drawing a value: see components/Displays.
+
+// What a stacked display fills.
+.item-body {
+  width: 100%;
+  min-width: 0;
+}
+
+// --- meter: a bar under the name and value ---------------------------------
+.item-meter {
+  .item-container-value {
+    padding-bottom: 0.25rem;
+  }
+
+  .meter {
+    grid-column: 1 / -1;
+    height: 6px;
+    margin: 0 1.25rem 0.75rem;
+    overflow: hidden;
+    background: tone('border');
+  }
+
+  .meter-fill {
+    display: block;
+    height: 100%;
+    background: tone('accent');
+  }
+
+  .meter-warn .meter-fill {
+    background: tone('error-text');
+  }
+}
+
+.meter-note {
+  margin-left: 0.6rem;
+  color: tone('text-muted');
+  font-size: 0.8125rem;
+
+  i {
+    margin-right: 0.25rem;
+    color: tone('accent-strong');
+  }
+}
+
+// --- timeline: a waterfall on one scale --------------------------------------
+.timeline {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.8125rem;
+}
+
+.timeline-name {
+  color: tone('text-muted');
+}
+
+.timeline-time {
+  color: tone('text');
+  white-space: nowrap;
+}
+
+.timeline-track {
+  position: relative;
+  display: block;
+  height: 6px;
+  margin-top: 0.25rem;
+  overflow: hidden;
+  background: tone('border');
+}
+
+.timeline-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 2px;
+  background: tone('accent');
+}
+
+// --- screen sizes: nested, to scale ----------------------------------------
+// The screen is as tall as eleven rem at most, however narrow or wide it is.
+.screen-map {
+  position: relative;
+  width: min(100%, calc(11rem * var(--ratio)));
+  margin: 0.25rem 0 0.9rem;
+  border: 1px solid tone('border-strong');
+  background: tone('surface');
+}
+
+.screen-box {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid;
+}
+
+.screen-box,
+.screen-swatch {
+  &.part-screen {
+    border-color: tone('border-strong');
+    background: tone('surface');
+  }
+
+  &.part-available {
+    border-color: tone('border-strong');
+    background: tone('surface-raised');
+  }
+
+  &.part-window {
+    border-color: tone('accent');
+    background: tone('surface-hover');
+  }
+
+  &.part-viewport {
+    border-color: tone('accent-strong');
+    background: color-mix(in srgb, #{tone('accent')} 40%, transparent);
+  }
+}
+
+.screen-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem 1rem;
+  margin: 0;
+  font-size: 0.8125rem;
+
+  dt {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: tone('text-muted');
+  }
+
+  dd {
+    margin: 0 0 0 1.05rem;
+    color: tone('text');
+  }
+}
+
+.screen-swatch {
+  flex: none;
+  width: 0.65rem;
+  height: 0.65rem;
+  border: 1px solid;
+}
+
+// --- same-as: one value that is usually a copy of another --------------------
+.same-as {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  // The name beside it wraps before this does.
+  white-space: nowrap;
+  color: tone('text-muted');
+
+  .status {
+    font-size: 1.15rem;
+  }
+}
+
+// (Not an .item-entry: those are as tall as what they sit in, which would
+// push the line below out of the row.)
+.same-as-text {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.same-as-differs {
+  display: flex;
+  margin-top: 0.4rem;
+  color: tone('error-text');
+}
+
+// --- tags with something to say in them: a font specimen ----------------------------
+.tag-specimen {
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  gap: 0.1rem;
+  padding: 0.3rem 0.65rem;
+}
+
+.tag-sample {
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+
+.tag-name {
+  color: tone('text-muted');
+  font-size: 0.6875rem;
+}
+
+// --- a graphics card, named -----------------------------------------------------------
+.gpu-name {
+  display: block;
+  font-size: 1rem;
+}
+
+.gpu-tags {
+  margin-top: 0.45rem;
+}
+
+// --- a fingerprint and its picture ------------------------------------------------------
+.fingerprint {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.identicon {
+  flex: none;
+  box-sizing: content-box;
+  width: 3.25rem;
+  height: 3.25rem;
+  padding: 0.3rem;
+  border: 1px solid tone('border');
+  background: tone('surface');
+}
+
+.fingerprint-hash {
+  min-width: 0;
+  color: tone('text');
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+// --- a user agent in its parts ---------------------------------------------------------------
+.ua-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.ua-token {
+  padding: 0.15rem 0.5rem;
+  border: 1px solid tone('border');
+  border-radius: 2px;
+  background: tone('surface-raised');
+  color: tone('text-muted');
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+// What each part is for: the browser stands out, what it claims for
+// compatibility recedes.
+.ua-token-browser {
+  border-color: tone('accent');
+  color: tone('accent-strong');
+  font-weight: 700;
+}
+
+.ua-token-platform {
+  color: tone('supported');
+}
+
+.ua-token-device {
+  color: tone('warning-text');
+}
+
+// --- trying a font name ---------------------------------------------------------------------------
+.font-check-result {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 1.4rem;
+  margin: 0.5rem 0 0;
+  color: tone('text-muted');
+  font-size: 0.8125rem;
+
+  .status {
+    font-size: 1.1rem;
+  }
+}
+
+// --- a value with a small picture beside it ------------------------------------------------
+.inline-value {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.2rem 0.55rem;
+}
+
+.glyph {
+  color: tone('accent-strong');
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+// --- signal bars -------------------------------------------------------------------------------
+.signal {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 0.95rem;
+}
+
+.signal-bar {
+  display: block;
+  width: 4px;
+  background: tone('border-strong');
+
+  &-on {
+    background: tone('accent');
+  }
+}
+
+// --- a shield among tags -----------------------------------------------------------------------
+.tag-quantum {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-color: tone('supported');
+  color: tone('supported');
+}
+
+.tag-icon {
+  flex: none;
+  width: 0.85rem;
+  height: 0.85rem;
+  fill: currentColor;
+}
+
+// --- color: three bars inside each other --------------------------------------------------------
+.item-gamut .gamut {
+  grid-column: 1 / -1;
+  margin: 0 1.25rem 0.75rem;
+}
+
+.gamut-bars {
+  position: relative;
+  display: block;
+  height: 8px;
+  background: tone('border');
+}
+
+.gamut-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: tone('border-strong');
+
+  // Out to the widest, with the narrowest on top; lit where the screen has them.
+  &.gamut-rec2020 {
+    width: 100%;
+  }
+
+  &.gamut-p3 {
+    width: 63%;
+  }
+
+  &.gamut-srgb {
+    width: 45%;
+  }
+
+  &.gamut-on {
+    background: tone('accent');
+  }
+
+  &.gamut-on.gamut-p3 {
+    background: color-mix(
+      in srgb,
+      #{tone('accent')} 75%,
+      #{tone('accent-strong')}
+    );
+  }
+
+  &.gamut-on.gamut-srgb {
+    background: tone('accent-strong');
+  }
+}
+
+.gamut-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.3rem;
+  color: tone('text-muted');
+  font-size: 0.6875rem;
+
+  .gamut-label-on {
+    color: tone('text');
+  }
+}
+
+// --- pixels: one page pixel, cut into the screen's own --------------------------------------------
+// `--ratio` screen pixels to a side. The lines are one screen pixel apart.
+.pixel-grid {
+  flex: none;
+  box-sizing: border-box;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid tone('accent');
+  background:
+    linear-gradient(to right, tone('border-strong') 1px, transparent 1px),
+    linear-gradient(to bottom, tone('border-strong') 1px, transparent 1px);
+  background-size: calc(100% / var(--ratio)) calc(100% / var(--ratio));
+}
+
+// --- orientation: a little device ------------------------------------------------------------------
+.orientation {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  border: 1px solid tone('accent');
+  background: tone('surface');
+
+  &::after {
+    content: '';
+    position: absolute;
+    background: tone('accent');
+  }
+
+  &-landscape {
+    width: 1.6rem;
+    height: 1rem;
+
+    &::after {
+      top: 2px;
+      left: 50%;
+      width: 0.3rem;
+      height: 2px;
+      transform: translateX(-50%);
+    }
+  }
+
+  &-portrait {
+    width: 1rem;
+    height: 1.6rem;
+
+    &::after {
+      top: 2px;
+      left: 50%;
+      width: 0.3rem;
+      height: 2px;
+      transform: translateX(-50%);
+    }
+  }
+
+  // Upside down: the notch is at the bottom.
+  &-flipped::after {
+    top: auto;
+    bottom: 2px;
+  }
+}
+
+// --- a choice, with the current one lit ------------------------------------------------------------
+.segments {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.segment {
+  flex: 1 1 auto;
+  padding: 0.25rem 0.4rem;
+  border: 1px solid tone('border');
+  margin-left: -1px;
+  color: tone('text-muted');
+  font-size: 0.75rem;
+  text-align: center;
+  white-space: nowrap;
+
+  &:first-child {
+    margin-left: 0;
+  }
+
+  &-on {
+    position: relative;
+    border-color: tone('accent');
+    background: tone('success');
+    color: tone('success-text');
+    font-weight: 700;
+  }
+}
+
+// --- the processor's cores as squares ----------------------------------------------------------------
+.cores {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px;
+  max-width: 12rem;
+}
+
+.core {
+  display: block;
+  width: 0.4rem;
+  height: 0.4rem;
+  background: tone('accent');
+}
+
+// --- a keyboard layout, as keys -------------------------------------------------------------------------
+.keys-name {
+  display: block;
+  margin-bottom: 0.4rem;
+}
+
+.keys {
+  display: grid;
+  gap: 3px;
+}
+
+// Like a real keyboard, each row starts a little further in.
+.keys-row {
+  display: flex;
+  gap: 3px;
+
+  &:nth-child(2) {
+    padding-left: 0.65rem;
+  }
+}
+
+.keycap {
+  display: grid;
+  place-items: center;
+  flex: 0 1 1.7rem;
+  min-width: 0;
+  height: 1.7rem;
+  border: 1px solid tone('border-strong');
+  border-bottom-width: 2px;
+  border-radius: 2px;
+  background: tone('surface-raised');
+  color: tone('accent-strong');
+  font: inherit;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+
+// --- the last minute, as a line ---------------------------------------------------------------------------
+.sparkline {
+  grid-column: 1 / -1;
+  display: block;
+  box-sizing: border-box;
+  width: calc(100% - 2.5rem);
+  height: 1.25rem;
+  margin: 0 1.25rem 0.5rem;
+
+  polyline {
+    stroke: tone('accent');
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+}
+
+// --- a row the search found ---------------------------------------------------------------------------------
+.item-match {
+  box-shadow: inset 3px 0 0 tone('accent-strong');
+  background: color-mix(in srgb, #{tone('accent')} 14%, transparent);
+}
+
+.chip.item-match {
+  border-color: tone('accent');
+  box-shadow: none;
+}

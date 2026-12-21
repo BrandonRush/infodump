@@ -1,70 +1,42 @@
-$theme: (
-  // 'normal': (
-    //   'logo': hsl(231, 61%, 64%),
-    //   'primary': hsl(233, 49%, 67%),
-    //   'primary-dark': hsl(233, 49%, 60%),
-    //   'warning': hsl(294, 100%, 94%),
-    //   'warning-foreground': hsl(293, 18%, 45%),
-    //   'error': hsl(26, 100%, 90%),
-    //   'error-foreground': hsl(26, 31%, 45%),
-    //   // 'success': rgb(184, 255, 184),
-    //     // 'success-foreground': rgb(11, 61, 11),
-    //     'success': hsl(234, 100%, 94%),
-    //   'success-foreground': hsl(233, 50%, 40%),
-    //   'light': hsl(254, 100%, 97%),
-    //   'dark': hsl(244, 71%, 8%),
-    //   'gray': hsl(246, 100%, 91%),
-    //   'background': hsl(232, 100%, 97%),
-    //   'foreground': hsl(231, 100%, 95%),
-    //   'light-background': hsl(232, 100%, 99%),
-    //   'dark-background': hsl(232, 100%, 97%),
-    //   'white': #fff,
-    // ),
-    'normal':
-    (
-      'logo': hsl(231, 24%, 58%),
-      'primary': hsl(233, 36%, 65%),
-      'primary-dark': #38598b,
-      'light': hsl(254, 100%, 97%),
-      'dark': hsl(244, 71%, 8%),
-      'background': #e7eaf6,
-      'foreground': hsl(231, 100%, 95%),
-      'light-background': hsl(232, 100%, 99%),
-      'dark-background': hsl(232, 100%, 97%),
-      'white': #fff,
-    ),
-  'elements': (
-    'warning': hsl(294, 100%, 94%),
-    'warning-foreground': hsl(293, 18%, 45%),
-    'error': hsl(26, 100%, 90%),
-    'error-foreground': hsl(26, 31%, 45%),
-    'success': hsl(234, 100%, 94%),
-    'success-foreground': hsl(233, 50%, 40%),
-    'copied': #88fabd,
-    'copied-foreground': #1b663e,
-  ),
-  'accents': (
-    '1': red,
-    '2': blue,
-    '3': green,
-    '4': teal,
-    '5': purple,
-    '6': mediumslateblue,
-    '7': deeppink,
-    '8': orangered,
-    '9': palevioletred,
-    '10': peru,
-    '11': olivedrab,
-    '12': steelblue,
-    '13': seagreen,
-    '14': goldenrod,
-    '15': lightcoral,
-    '16': mediumslateblue,
-  )
+@use 'sass:map';
+
+// infodump is dark-only: there is no light theme and no switch.
+// Colors are keyed by the role they play, not by what they look like.
+$palette: (
+  // surfaces, darkest to lightest
+  'background': #0a0d13,
+  'surface': #10141c,
+  'surface-raised': #151a24,
+  'surface-hover': #1a202c,
+  // lines
+  'border': #252c3b,
+  'border-strong': #3a4660,
+  // text
+  'text': #d7dce8,
+  'text-muted': #8490a8,
+  // the periwinkle brand color, brightened for a dark background
+  'accent': #9aa8ff,
+  'accent-strong': #c3ccff,
+  'on-accent': #0a0d13,
+  // status badges and toasts
+  'warning': #3a2340,
+  'warning-text': #e3b9ef,
+  'error': #402a1a,
+  'error-text': #f2b98c,
+  'success': #1f2a52,
+  'success-text': #c4cdff,
+  'supported': #8fdcae,
+  'copied': #1c6b45,
+  'copied-text': #dcffee,
+  // how much a value helps a site recognise you (the tracking lens)
+  'risk-high': #ff8f7a,
+  'risk-medium': #e8c36a,
+  'risk-low': #6f7c96,
 );
-// $theme-dark:(
-//   'normal':
-// )
-@function setcolor($scheme, $tone) {
-  @return map-get(map-get($theme, $scheme), $tone);
+
+@function tone($name) {
+  @if not map.has-key($palette, $name) {
+    @error 'Unknown color "#{$name}".';
+  }
+  @return map.get($palette, $name);
 }

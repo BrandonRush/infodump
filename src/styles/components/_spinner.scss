@@ -1,0 +1,25 @@
+@use '../utils/colors' as *;
+
+.spinner {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 0.2em solid currentcolor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  color: tone('accent');
+  vertical-align: text-bottom;
+  animation: spinner 0.75s linear infinite;
+}
+
+@keyframes spinner {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 3s;
+  }
+}

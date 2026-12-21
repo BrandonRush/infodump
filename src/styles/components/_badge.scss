@@ -1,15 +1,27 @@
-.inactive {
-  color: setcolor('elements', 'warning-foreground');
-  background-color: setcolor('elements', 'warning');
-  border-radius: $border-radius-secondary;
-  padding: 2px 8px 2px 8px;
-  font-weight: 600;
-}
+@use '../utils/colors' as *;
 
-.no-support {
-  color: setcolor('elements', 'error-foreground');
-  background-color: setcolor('elements', 'error');
-  border-radius: $border-radius-secondary;
-  padding: 2px 8px 2px 8px;
-  font-weight: 600;
+// Yes, no and "don't know" values are icons (see Badge). Colour isn't the
+// only cue: a tick, a cross, a question mark and a dash differ in shape too.
+// The colours say yes or no, not good or bad: "false" is a plain cross.
+.status {
+  align-self: center;
+  height: auto;
+  font-size: 1.35rem;
+  line-height: 1;
+
+  &.status-yes {
+    color: tone('supported');
+  }
+
+  &.status-no {
+    color: tone('error-text');
+  }
+
+  &.status-unknown {
+    color: tone('warning-text');
+  }
+
+  &.status-ask {
+    color: tone('text-muted');
+  }
 }

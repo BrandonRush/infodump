@@ -1,0 +1,322 @@
+@use '../utils/colors' as *;
+
+// The hardware tests and the snapshot panel: controls inside rows.
+.probe-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.probe-button {
+  padding: 0.3rem 0.9rem;
+  border: 1px solid tone('border-strong');
+  border-radius: 2px;
+  background: tone('surface-raised');
+  color: tone('text');
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+
+  &:hover:not(:disabled) {
+    border-color: tone('accent');
+    background: tone('surface-hover');
+  }
+
+  &:disabled {
+    color: tone('text-muted');
+    cursor: default;
+  }
+
+  &-on {
+    border-color: tone('accent');
+    background: tone('success');
+    color: tone('success-text');
+  }
+}
+
+.probe-status,
+.probe-detail {
+  margin: 0.5rem 0 0;
+  color: tone('text-muted');
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+// A button and a box side by side (a voice and "Play").
+.probe-row {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.probe-select {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+// --- microphone -----------------------------------------------------------------
+.probe-level {
+  height: 6px;
+  margin-top: 0.6rem;
+  overflow: hidden;
+  background: tone('border');
+}
+
+.probe-level-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: tone('accent');
+}
+
+// --- camera ----------------------------------------------------------------------
+.probe-video {
+  display: block;
+  width: 100%;
+  max-height: 14rem;
+  margin-top: 0.6rem;
+  background: #000;
+  object-fit: contain;
+}
+
+// --- keyboard and touch: a box to try things in ---------------------------------------
+.probe-area {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 4.5rem;
+  padding: 0.6rem;
+  border: 1px dashed tone('border-strong');
+  border-radius: 2px;
+  background: tone('surface');
+  color: tone('text-muted');
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: center;
+
+  &:focus-visible {
+    border-style: solid;
+    border-color: tone('accent');
+    outline: none;
+  }
+}
+
+button.probe-area {
+  cursor: text;
+}
+
+.probe-key {
+  display: inline-block;
+  min-width: 2.2rem;
+  margin-right: 0.6rem;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid tone('border-strong');
+  border-bottom-width: 3px;
+  border-radius: 3px;
+  background: tone('surface-raised');
+  color: tone('accent-strong');
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.probe-touch {
+  min-height: 7.5rem;
+  // The browser must not scroll or zoom the page under a finger.
+  touch-action: none;
+  cursor: crosshair;
+  overflow: hidden;
+}
+
+.probe-touch-text {
+  pointer-events: none;
+}
+
+.probe-dot {
+  position: absolute;
+  width: 2.6rem;
+  height: 2.6rem;
+  margin: -1.3rem 0 0 -1.3rem;
+  border: 2px solid tone('accent');
+  border-radius: 50%;
+  background: color-mix(in srgb, #{tone('accent')} 25%, transparent);
+  pointer-events: none;
+}
+
+// --- gamepad -----------------------------------------------------------------------
+.probe-pad + .probe-pad {
+  margin-top: 0.8rem;
+}
+
+.probe-pad-name {
+  margin: 0;
+  color: tone('text');
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.probe-pad-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.probe-pad-button {
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border: 1px solid tone('border-strong');
+  border-radius: 2px;
+  color: tone('text-muted');
+  font-size: 0.6875rem;
+
+  &-down {
+    border-color: tone('accent');
+    background: tone('accent');
+    color: tone('on-accent');
+    font-weight: 700;
+  }
+}
+
+// --- snapshot differences ------------------------------------------------------------
+.diff-list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.7rem 0;
+  padding: 0;
+  list-style: none;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.diff-row {
+  display: grid;
+  gap: 0.1rem;
+  padding-left: 0.6rem;
+  border-left: 2px solid tone('border-strong');
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.diff-name {
+  color: tone('accent');
+  font-weight: 700;
+}
+
+.diff-saved {
+  color: tone('text-muted');
+}
+
+.diff-current {
+  color: tone('text');
+}
+
+.diff-label {
+  display: inline-block;
+  min-width: 2.6rem;
+  color: tone('text-muted');
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+// --- the WebRTC check -------------------------------------------------------------------------------------
+.probe-tags {
+  margin-top: 0.6rem;
+}
+
+.probe-verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+
+  .status {
+    font-size: 1.1rem;
+  }
+}
+
+// --- pointer test: what else it noticed ---------------------------------------------------------------------
+.probe-touch-detail {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.4rem;
+  left: 0.5rem;
+  color: tone('text-muted');
+  font-size: 0.6875rem;
+  pointer-events: none;
+}
+
+// --- motion test: a dot in a box ------------------------------------------------------------------------------
+.probe-tilt {
+  position: relative;
+  height: 6rem;
+  margin-top: 0.6rem;
+  border: 1px solid tone('border-strong');
+  background: tone('surface');
+}
+
+.probe-tilt-dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1rem;
+  height: 1rem;
+  margin: -0.5rem 0 0 -0.5rem;
+  border-radius: 50%;
+  background: tone('accent');
+}
+
+// --- screen test: the whole screen, one color at a time ------------------------------------------------------------
+.screen-test {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  padding: 1rem;
+  cursor: none;
+  outline: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+// Said once and then out of the way, so nothing is drawn over the color.
+@keyframes screen-test-hint {
+  0%,
+  70% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+.screen-test-hint {
+  padding: 0.35rem 0.8rem;
+  background: rgb(0 0 0 / 70%);
+  color: #fff;
+  font-size: 0.8125rem;
+  animation: screen-test-hint 3.5s forwards;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen-test-hint {
+    animation-duration: 0.01s;
+    animation-delay: 3.5s;
+  }
+}

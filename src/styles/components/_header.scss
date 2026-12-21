@@ -1,18 +1,26 @@
+@use '../utils/colors' as *;
+@use '../utils/typography' as *;
+
+// The title, centred, over the same width and padding as .container.
 header {
-  @include flex-container-center;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  max-width: 1450px;
+  margin: 0 auto;
+  padding: 0 15px;
 }
 
 .title {
   @include logo-text;
 
-  color: setcolor('normal', 'logo') !important;
-  white-space: nowrap;
+  line-height: 1.5;
   margin-top: 3rem;
   margin-bottom: 3rem;
 }
 
-.theme-switch {
-  margin-left: 10px;
+.title .icon {
+  color: tone('accent');
 }
 
 #info {
@@ -21,25 +29,4 @@ header {
 
 #dump {
   @include logo-text-end;
-}
-
-#beta {
-  overflow: auto;
-  width: 100%;
-  margin: auto;
-  text-align: center;
-  position: relative;
-  top: -15px;
-  color: white;
-  background: setcolor('normal', 'logo');
-  font-weight: 400;
-  border-radius: 4px;
-  font-size: 12px;
-  padding: 3px 5px 3px 7px;
-  margin-left: 4px;
-  letter-spacing: 2px;
-
-  &:hover {
-    background: lighten(setcolor('normal', 'logo'), 10%);
-  }
 }

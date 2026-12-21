@@ -1,0 +1,53 @@
+@use '../utils/colors' as *;
+
+// --- the tracking lens (its button is a chip in the toolbar) ---------------------------------------
+
+// What the marks mean, under the toolbar while the lens is on.
+.lens-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1.1rem;
+  margin: -0.5rem 0 1.5rem;
+  color: tone('text-muted');
+  font-size: 0.8125rem;
+}
+
+.lens-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+
+  &::before {
+    content: '';
+    width: 0.2rem;
+    height: 1.1rem;
+    background: var(--risk);
+  }
+
+  &-high {
+    --risk: #{tone('risk-high')};
+  }
+
+  &-medium {
+    --risk: #{tone('risk-medium')};
+  }
+
+  &-low {
+    --risk: #{tone('risk-low')};
+  }
+}
+
+// A row marked with how identifying it is: a bar down its left edge, drawn
+// inside the row so it doesn't move anything.
+.item.risk-high {
+  box-shadow: inset 4px 0 0 tone('risk-high');
+}
+
+.item.risk-medium {
+  box-shadow: inset 4px 0 0 tone('risk-medium');
+}
+
+.item.risk-low {
+  box-shadow: inset 4px 0 0 tone('risk-low');
+}

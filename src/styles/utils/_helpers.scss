@@ -1,6 +1,11 @@
-// Remove button outline box
-button {
-  outline: none !important;
+@use 'colors' as *;
+
+// Visible keyboard focus (and no ring on mouse clicks)
+button:focus-visible,
+[role='button']:focus-visible,
+a:focus-visible {
+  outline: 2px solid tone('accent');
+  outline-offset: 2px;
 }
 
 .nohighlight {
@@ -12,16 +17,15 @@ button {
   cursor: pointer;
 }
 
-.isVisible {
-  opacity: 1;
-  visibility: visible;
-}
-
-.isInvisible {
-  opacity: 0;
-  visibility: hidden;
-}
-
-.transparent {
-  background-color: transparent;
+// Said to screen readers, not drawn.
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  white-space: nowrap;
+  clip-path: inset(50%);
 }

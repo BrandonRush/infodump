@@ -1,28 +1,32 @@
-//import defaults
-@import 'utils/defaults';
+// base
+@use 'base/reboot';
 
-//import utils
-@import 'utils/colors';
-@import 'utils/helpers';
-@import 'utils/typography';
-@import 'utils/mixins';
+// utils (these emit CSS classes; mixins and colors are pulled in where used)
+@use 'utils/helpers';
+@use 'utils/typography';
 
-//import modules
-@import 'components/background';
-@import 'components/footer';
-@import 'components/panel';
-@import 'components/header';
-@import 'components/items';
-@import 'components/notification';
-@import 'components/searchbar';
-@import 'components/badge';
-@import 'components/cover';
+// layout
+@use 'elements/layout';
 
-//import elements
-@import 'elements/button';
+// components
+@use 'components/background';
+@use 'components/footer';
+@use 'components/panel';
+@use 'components/header';
+@use 'components/items';
+@use 'components/notification';
+@use 'components/searchbar';
+@use 'components/badge';
+@use 'components/chips';
+@use 'components/displays';
+@use 'components/probes';
+@use 'components/lens';
+@use 'components/toolbar';
+@use 'components/tooltip';
+@use 'components/spinner';
 
-//import transitions
-@import 'transitions/fade';
+// elements
+@use 'elements/button';
 
-//import external libraries
-@import 'external/spinners';
+// transitions
+@use 'transitions/fade';

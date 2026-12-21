@@ -1,3 +1,6 @@
+@use 'sass:math';
+@use '../utils/colors' as *;
+
 $notification-width: 200px;
 $notification-height: 40px;
 
@@ -9,26 +12,19 @@ $notification-height: 40px;
   width: $notification-width;
 
   left: 50%;
-  margin-top: (-$notification-height / 2);
-  margin-left: (-$notification-width / 2);
+  margin-top: math.div(-$notification-height, 2);
+  margin-left: math.div(-$notification-width, 2);
 
-  padding: 1px;
   z-index: 101;
   overflow: hidden;
 
   font-weight: bold;
   text-align: center;
-  text-align: center;
   vertical-align: middle;
   line-height: $notification-height;
 
-  background: setcolor('elements', 'copied');
-  color: setcolor('elements', 'copied-foreground');
-
-  opacity: 0.75;
-
-  // box-shadow: map-get($shadows, 'low');
-  // border-radius: $border-radius;
+  background: tone('copied');
+  color: tone('copied-text');
 
   animation: slideDown 2s;
 

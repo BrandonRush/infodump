@@ -1,0 +1,44 @@
+@use '../utils/colors' as *;
+
+// The shared tooltip (see TooltipLayer). It is moved into place by script;
+// it never takes the pointer, so it can't get in the way of what it is about.
+.tooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 200;
+  width: max-content;
+  max-width: min(22rem, calc(100vw - 1rem));
+  padding: 0.4rem 0.65rem;
+  border: 1px solid tone('border-strong');
+  background: tone('surface-hover');
+  box-shadow: 0 6px 18px rgb(0 0 0 / 55%);
+  color: tone('text');
+  font-size: 0.75rem;
+  line-height: 1.45;
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+
+.tooltip-line,
+.tooltip-hint {
+  display: block;
+}
+
+.tooltip-hint {
+  margin-top: 0.2rem;
+  color: tone('text-muted');
+  font-size: 0.6875rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tooltip {
+    animation: tooltip-in 0.1s ease-out;
+  }
+}
+
+@keyframes tooltip-in {
+  from {
+    opacity: 0;
+  }
+}

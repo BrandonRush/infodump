@@ -1,44 +1,32 @@
-.tiny-text {
-  font-size: 14px;
-  justify-content: baseline !important;
-}
+@use 'sass:color';
+@use 'colors' as *;
 
 .normal-text {
   font-weight: 500;
-  color: setcolor('normal', 'dark');
+  color: tone('text');
 }
 
 .bold-text {
   font-weight: 600;
-  color: setcolor('normal', 'dark');
+  color: tone('text');
 }
 
 .bolder-text {
   font-weight: 700;
-  color: setcolor('normal', 'dark');
+  color: tone('text');
 }
 
 @mixin logo-text {
-  font-size: 4rem;
+  font-size: clamp(1.75rem, 9vw, 4rem);
   white-space: nowrap;
 }
 
 @mixin logo-text-start {
-  color: setcolor('normal', 'logo');
+  color: tone('accent');
   font-weight: 400;
 }
 
 @mixin logo-text-end {
-  color: lighten(setcolor('normal', 'logo'), 5%);
+  color: tone('accent-strong');
   font-weight: 300;
-}
-
-@mixin primary-text {
-  color: setcolor('normal', 'logo');
-  font-weight: 500;
-}
-
-@mixin secondary-text {
-  color: lighten(setcolor('normal', 'logo'), 5%);
-  font-weight: 400;
 }

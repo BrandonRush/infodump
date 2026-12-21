@@ -1,0 +1,107 @@
+@use '../utils/colors' as *;
+
+// Yes/no rows packed side by side (see ChipGrid), and lists as tags (Tags).
+.chip-grid,
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip-grid {
+  gap: 0.4rem;
+  padding: 0.5rem 1.25rem 0.75rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.65rem 0.2rem 0.4rem;
+  border: 1px solid tone('border');
+  border-radius: 2px;
+  background: tone('surface-raised');
+  color: tone('text');
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  -webkit-user-select: none;
+  user-select: none;
+
+  .status {
+    font-size: 1.05rem;
+  }
+
+  .spinner {
+    width: 0.9rem;
+    height: 0.9rem;
+  }
+
+  // What isn't there recedes; what is, stands out.
+  &.chip-status-no,
+  &.chip-status-unknown,
+  &.chip-status-ask {
+    color: tone('text-muted');
+  }
+}
+
+.chip-value {
+  color: tone('text-muted');
+}
+
+// A permission that is waiting to be asked for: the whole chip is the button.
+.chip:has(.chip-ask) {
+  padding: 0;
+}
+
+.chip-ask {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.65rem 0.2rem 0.4rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: tone('surface-hover');
+  }
+
+  &:disabled {
+    cursor: progress;
+  }
+
+  .status {
+    font-size: 1.05rem;
+  }
+
+  .spinner {
+    width: 0.9rem;
+    height: 0.9rem;
+  }
+}
+
+.chip-action {
+  color: tone('accent');
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tags {
+  gap: 0.35rem;
+}
+
+.tag {
+  padding: 0.15rem 0.55rem;
+  border: 1px solid tone('border');
+  border-radius: 2px;
+  background: tone('surface-raised');
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}

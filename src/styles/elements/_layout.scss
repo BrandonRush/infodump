@@ -1,0 +1,56 @@
+@use '../utils/colors' as *;
+
+// Page layout (formerly provided by Bootstrap's grid)
+.container {
+  width: 100%;
+  max-width: 1450px;
+  margin-right: auto;
+  margin-left: auto;
+  padding-right: 15px;
+  padding-left: 15px;
+}
+
+// Panels sit in side-by-side columns; how many is decided in useColumnCount.
+// Columns stretch to the full height of the row so that the empty space under
+// a short column is still somewhere a panel can be dropped.
+.panel-columns {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 1.5rem;
+}
+
+.panel-column {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-width: 0;
+  max-width: 520px;
+
+  // Nothing in it (after a drag); a place to drop panels back.
+  &-empty {
+    min-height: 8rem;
+    border: 1px dashed tone('border-strong');
+  }
+
+  &-over {
+    border-color: tone('accent');
+    background: rgba(154, 168, 255, 0.05);
+  }
+}
+
+.layout-reset {
+  display: block;
+  margin: 2rem auto 0;
+  padding: 0.5rem 1rem;
+  border: 1px solid tone('border-strong');
+  background: none;
+  color: tone('text-muted');
+  cursor: pointer;
+
+  &:hover {
+    border-color: tone('accent');
+    color: tone('accent');
+  }
+}

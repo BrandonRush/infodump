@@ -1,23 +1,31 @@
+@use '../utils/colors' as *;
+
 .item {
+  transition: background 0.2s;
   overflow: hidden;
-  color: #343434;
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
+  color: tone('text');
+  // Names and values are copied with a click (see PanelItem), so the text
+  // can't be selected by dragging or double-clicking; that would also fight
+  // with the click.
+  -webkit-user-select: none;
+  user-select: none;
+  // The name takes the width of its text (wrapping at spaces only if it must);
+  // the value gets the rest.
+  display: grid;
+  grid-template-columns: auto 1fr;
   align-items: stretch;
 
   &-container {
     display: flex;
     align-items: stretch;
-
-    padding: 0.75rem 1.25rem;
+    padding: 0.5rem 1.25rem;
     height: auto;
 
     &-name {
       justify-content: flex-start;
       text-align: left;
       width: auto;
-      white-space: nowrap;
+      overflow-wrap: anywhere;
     }
 
     &-value {
@@ -31,13 +39,13 @@
       align-content: center;
     }
 
-    .panel-clicked & {
+    .panel & {
       &:not(.nohover):active {
-        background: setcolor('elements', 'success');
+        background: tone('success');
 
         & > .item-entry {
-          &:not(.inactive):not(.no-support) {
-            color: setcolor('elements', 'success-foreground');
+          &:not(.status) {
+            color: tone('success-text');
           }
           transition: color 0.2s;
         }
@@ -53,7 +61,7 @@
   &-entry {
     height: 100%;
     max-width: 400px;
-    word-wrap: break-word;
+    overflow-wrap: anywhere;
 
     &-button {
       align-items: center;
@@ -61,7 +69,7 @@
     }
 
     &-name {
-      color: setcolor('normal', 'primary');
+      color: tone('accent');
     }
 
     &-value {
@@ -70,27 +78,117 @@
   }
 
   & .disabled {
-    color: gray;
+    color: tone('text-muted');
   }
 
-  .panel-clicked &:hover {
-    background: setcolor('normal', 'dark-background');
+  .panel &:hover {
+    background: tone('surface-hover');
   }
 
   &.nohover:focus {
     background: none;
   }
+}
 
-  // &:first-child {
-  //   border-top-left-radius: 0.5rem;
-  //   border-top-right-radius: 0.5rem;
-  // }
+// Anything that copies when clicked looks clickable.
+.item-container[role='button'] {
+  cursor: pointer;
+}
 
-  // &:last-child {
-  //   margin-bottom: 0;
-  //   border-bottom-right-radius: 0.5rem;
-  //   border-bottom-left-radius: 0.5rem;
-  // }
+// Long values (user agents, GPU names, ...) sit under their name, full width.
+.item-stacked {
+  grid-template-columns: 1fr;
 
-  transition: background 0.4s;
+  .item-container {
+    width: 100%;
+  }
+
+  .item-container-name {
+    padding-bottom: 0;
+  }
+
+  .item-container-value {
+    justify-content: flex-start;
+    padding-top: 0.125rem;
+    text-align: left;
+  }
+
+  .item-entry {
+    max-width: none;
+  }
+}
+
+.item img {
+  max-width: 100%;
+  height: auto;
+}
+
+.item-header {
+  margin: 0.5rem 0 0;
+  padding: 0.5rem 1.25rem 0.25rem;
+  border-top: 1px solid tone('border');
+  color: tone('text-muted');
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+// --- a row whose value has just changed ----------------------------------------
+// Two identical animations, because a CSS animation only starts again when
+// the one being run is a different one (see useChangeFlash). With no `to`,
+// each one ends on whatever the row's own background is.
+@keyframes changed-a {
+  from {
+    background-color: color-mix(in srgb, #{tone('accent')} 32%, transparent);
+  }
+}
+
+@keyframes changed-b {
+  from {
+    background-color: color-mix(in srgb, #{tone('accent')} 32%, transparent);
+  }
+}
+
+.changed-a {
+  animation: changed-a 1.8s ease-out;
+}
+
+.changed-b {
+  animation: changed-b 1.8s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .changed-a,
+  .changed-b {
+    animation: none;
+  }
+}
+
+// --- controls that sit in a row --------------------------------------------------
+.item-tools {
+  padding: 0.25rem 1.25rem 0;
+}
+
+.item-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid tone('border-strong');
+  border-radius: 2px;
+  background: tone('surface');
+  color: tone('text');
+  font: inherit;
+  font-size: 0.8125rem;
+  -webkit-user-select: text;
+  user-select: text;
+
+  &::placeholder {
+    color: tone('text-muted');
+  }
+
+  &:focus-visible {
+    outline: 2px solid tone('accent');
+    outline-offset: 1px;
+  }
 }

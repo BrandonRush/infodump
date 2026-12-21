@@ -1,13 +1,19 @@
-button {
-  @include shadowhigh;
-  @include pressedDown;
+@use '../utils/colors' as *;
 
-  background: setcolor('normal', 'logo');
+.button {
+  padding: 0.5rem 1.5rem;
+  border: 1px solid tone('accent');
+  background: tone('accent');
+  color: tone('on-accent');
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s;
 
-  border: none;
-  border-radius: $border-radius-secondary;
-  padding: 10px 30px 10px 30px;
+  &:hover {
+    background: tone('accent-strong');
+  }
 
-  color: setcolor('normal', 'light');
-  font-weight: 600;
+  &:active {
+    transform: translateY(1px);
+  }
 }

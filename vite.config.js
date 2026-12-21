@@ -1,10 +1,12 @@
+import { cloudflare } from '@cloudflare/vite-plugin';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-  plugins: [react()],
+  // The Cloudflare plugin serves the site the way Cloudflare will (as a
+  // Worker's static assets) and writes builds to .cloudflare/output/v1/.
+  plugins: [react(), cloudflare()],
   build: {
-    outDir: 'build',
     sourcemap: true,
   },
   test: {

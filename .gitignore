@@ -36,3 +36,11 @@ yarn-error.log*
 
 # Misc
 .DS_Store
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example
+.cloudflare/

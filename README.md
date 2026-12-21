@@ -284,24 +284,28 @@ npm run dev      # dev server with hot reload
 ## Deployment
 
 The site runs on Cloudflare as a Worker that serves the built files
-(`cloudflare.config.ts`), deployed with the Cloudflare CLI, `cf`, which is a dev
-dependency.
+(`cloudflare.config.ts`). Cloudflare's Git integration (Workers Builds) builds
+and deploys it from this repository: every push to `master` goes live, and other
+branches get preview URLs. It runs `npx cf build`, then
+`npx cf deploy --prebuilt`, using the Cloudflare CLI (`cf`, a dev dependency).
+No Cloudflare token is stored in GitHub.
 
-From your own machine:
+To connect the repository (once): in the Cloudflare dashboard, go to **Workers &
+Pages** → **Create application** → **GitHub**, pick this repository, keep the
+Worker name `infodump` (it must match `cloudflare.config.ts`) and the filled-in
+`cf` commands, set the production branch to `master`, and select **Save and
+Deploy**.
+
+GitHub Actions (`.github/workflows/ci.yml`) checks every push to `master` and
+every pull request: lint, format check, tests, a Cloudflare build and a dry-run
+deploy. It doesn't deploy.
+
+To deploy by hand from your own machine:
 
 ```sh
 npx cf auth login   # once: approve access in the browser
 npm run deploy      # build, then upload and deploy
 ```
-
-Pushes to `master` run `.github/workflows/ci.yml`: lint, format check, tests and
-a Cloudflare build, then deploy that build. Pull requests stop at a dry run,
-which needs no credentials. The deploy step needs two repository secrets
-(Settings → Secrets and variables → Actions):
-
-- `CLOUDFLARE_API_TOKEN`: an API token made from the **Edit Cloudflare
-  Workers** template, limited to this account.
-- `CLOUDFLARE_ACCOUNT_ID`: the account to deploy to.
 
 ## Support
 

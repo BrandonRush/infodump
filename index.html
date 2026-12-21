@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="description"
+      content="View browser, software, and hardware features and attributes, and perform tests."
+    />
+    <meta
+      name="keywords"
+      content="Browser,Device,Display,Graphics,Network,Audio,Media,Storage,Permissions,Security,Locale,Fonts,Performance,Plugins,OS,Operating,System,version,product,info,information,config"
+    />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0a0d13" />
+    <title>infodump</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, shrink-to-fit=no"
+    />
+    <!-- Dark before the stylesheet arrives, so there is no white flash. -->
+    <style>
+      html {
+        background: #0a0d13;
+        color-scheme: dark;
+      }
+    </style>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="manifest" href="/manifest.json" />
+  </head>
+
+  <body>
+    <div id="root">
+      <noscript>
+        <style>
+          body {
+            margin: 0;
+            font-family: ui-monospace, Menlo, Consolas, monospace;
+          }
+          #noscript-container {
+            background: #0a0d13;
+
+            height: 100vh;
+            width: 100%;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+          }
+          #noscript-container > span {
+            font-size: 1.5rem;
+            color: #9aa8ff;
+            font-weight: 600;
+            padding: 50px;
+            outline: #3a4660 dashed 2px;
+          }
+        </style>
+        <div id="noscript-container">
+          <span> Oh no! JavaScript is disabled in your browser! </span>
+        </div>
+      </noscript>
+    </div>
+    <script type="module" src="/src/app/index.jsx"></script>
+  </body>
+</html>

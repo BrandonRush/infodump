@@ -23,12 +23,7 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm test
-      # Builds into .cloudflare/output/v1/; the steps below deploy that same build.
+      # Checks that the Cloudflare build works. Deploying is left to Cloudflare's
+      # Git integration (Workers Builds), so no Cloudflare token is stored here.
       - run: npx cf build
       - run: npx cf deploy --prebuilt --dry-run
-      - name: Deploy to Cloudflare
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-        run: npx cf deploy --prebuilt --message "${{ github.sha }}"
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

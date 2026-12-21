@@ -33,14 +33,15 @@ npm install
 npm run dev      # dev server with hot reload
 ```
 
-| Command           | What it does                                  |
-| ----------------- | --------------------------------------------- |
-| `npm run dev`     | Start the Vite dev server                     |
-| `npm run build`   | Production build into `build/`                |
-| `npm run preview` | Serve the production build locally            |
-| `npm test`        | Run the tests once (Vitest + Testing Library) |
-| `npm run lint`    | ESLint                                        |
-| `npm run format`  | Format everything with Prettier               |
+| Command           | What it does                                   |
+| ----------------- | ---------------------------------------------- |
+| `npm run dev`     | Start the Vite dev server                      |
+| `npm run build`   | Production build into `.cloudflare/output/v1/` |
+| `npm run preview` | Serve the production build locally             |
+| `npm run deploy`  | Build and deploy to Cloudflare (`cf deploy`)   |
+| `npm test`        | Run the tests once (Vitest + Testing Library)  |
+| `npm run lint`    | ESLint                                         |
+| `npm run format`  | Format everything with Prettier                |
 
 ## How it works
 
@@ -282,15 +283,25 @@ npm run dev      # dev server with hot reload
 
 ## Deployment
 
-Pushes to `master` run `.github/workflows/ci.yml`: lint, format check, tests and
-build, then upload `build/` to the `www.infodump.io` S3 bucket and invalidate
-CloudFront. The deploy job authenticates with AWS through GitHub's OIDC
-integration (no stored access keys). To enable it:
+The site runs on Cloudflare as a Worker that serves the built files
+(`cloudflare.config.ts`), deployed with the Cloudflare CLI, `cf`, which is a dev
+dependency.
 
-1. Create an IAM role that trusts GitHub's OIDC provider for this repository's
-   `master` branch and may write to the bucket and create invalidations.
-2. Add these repository variables (Settings → Secrets and variables → Actions →
-   Variables): `AWS_ROLE_ARN`, `S3_REGION`, `DISTRIBUTION_ID`.
+From your own machine:
+
+```sh
+npx cf auth login   # once: approve access in the browser
+npm run deploy      # build, then upload and deploy
+```
+
+Pushes to `master` run `.github/workflows/ci.yml`: lint, format check, tests and
+a Cloudflare build, then deploy that build. Pull requests stop at a dry run,
+which needs no credentials. The deploy step needs two repository secrets
+(Settings → Secrets and variables → Actions):
+
+- `CLOUDFLARE_API_TOKEN`: an API token made from the **Edit Cloudflare
+  Workers** template, limited to this account.
+- `CLOUDFLARE_ACCOUNT_ID`: the account to deploy to.
 
 ## Support
 

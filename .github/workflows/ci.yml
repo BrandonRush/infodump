@@ -11,6 +11,8 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      CF_SEND_TELEMETRY: 'false'
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -21,32 +23,12 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm test
-      - run: npm run build
-      - uses: actions/upload-artifact@v7
-        with:
-          name: build
-          path: build
-          if-no-files-found: error
-
-  deploy:
-    needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write # lets the job assume the AWS role below via OIDC (no stored keys)
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: build
-          path: build
-      - uses: aws-actions/configure-aws-credentials@v6
-        with:
-          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-          aws-region: ${{ vars.S3_REGION }}
-      - name: Upload to S3
-        run: aws s3 sync build s3://www.infodump.io --delete
-      - name: Invalidate CloudFront
-        run: aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths '/*'
+      # Builds into .cloudflare/output/v1/; the steps below deploy that same build.
+      - run: npx cf build
+      - run: npx cf deploy --prebuilt --dry-run
+      - name: Deploy to Cloudflare
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        run: npx cf deploy --prebuilt --message "${{ github.sha }}"
         env:
-          DISTRIBUTION_ID: ${{ vars.DISTRIBUTION_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

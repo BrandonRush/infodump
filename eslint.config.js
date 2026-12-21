@@ -5,7 +5,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 
 export default [
-  { ignores: ['.cloudflare/', '.wrangler/', 'coverage/', 'node_modules/'] },
+  { ignores: ['.wrangler/', 'build/', 'coverage/', 'node_modules/'] },
   js.configs.recommended,
   react.configs.flat.recommended,
   react.configs.flat['jsx-runtime'],

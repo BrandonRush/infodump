@@ -1,0 +1,397 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { NO_SUPPORT } from '../utils/format';
+import { forgetReadings } from './client';
+import audioPanel from './audio';
+import browserPanel from './browser';
+import consistencyPanel from './consistency';
+import displayPanel from './display';
+import localePanel from './locale';
+import mediaPanel from './media';
+import networkPanel from './network';
+import preferencesPanel from './preferences';
+import securityPanel from './security';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  delete window.navigator.mediaDevices;
+  delete window.speechSynthesis;
+  forgetReadings();
+});
+
+const rowOf = (panel, name) => panel.data.find(item => item.name === name);
+
+// Pretend the browser matches exactly these media queries.
+const matchOnly = (...queries) =>
+  vi.stubGlobal('matchMedia', query => ({ matches: queries.includes(query) }));
+
+describe('the Consistency panel', () => {
+  const read = name => rowOf(consistencyPanel, name).value();
+
+  it('is only chips, each saying yes, no or "can’t tell"', () => {
+    expect(consistencyPanel.data.length).toBeGreaterThanOrEqual(10);
+    for (const row of consistencyPanel.data) {
+      expect(row.display, row.name).toBe('chip');
+      expect(row.describe, row.name).toBeTypeOf('function');
+    }
+  });
+
+  it('says what disagreed beside the cross, for a snapshot too', () => {
+    vi.spyOn(window.navigator, 'platform', 'get').mockReturnValue('Win32');
+    vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue(
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15'
+    );
+
+    const answer = read('Platform fits User-Agent');
+    expect(answer).toEqual({ value: false, note: 'Win32' });
+    expect(
+      rowOf(consistencyPanel, 'Platform fits User-Agent').describe(answer)
+    ).toBe('false (Win32)');
+  });
+
+  it('ticks a platform that fits', () => {
+    vi.spyOn(window.navigator, 'platform', 'get').mockReturnValue('MacIntel');
+    vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue(
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15'
+    );
+    expect(read('Platform fits User-Agent')).toBe(true);
+  });
+
+  it('cannot tell a platform it was not given', () => {
+    vi.spyOn(window.navigator, 'platform', 'get').mockReturnValue('');
+    expect(read('Platform fits User-Agent')).toBeUndefined();
+  });
+
+  it('has no opinion on Client Hints that a browser does not have', async () => {
+    await expect(read('Client Hints fit User-Agent')).resolves.toBeUndefined();
+  });
+
+  it('checks the time zone against the clock', () => {
+    expect(read('Time zone fits clock')).toBe(true);
+  });
+
+  it('checks the languages the browser gives', () => {
+    expect(read('Languages agree')).toBe(true);
+
+    vi.spyOn(window.navigator, 'languages', 'get').mockReturnValue(['fr-FR']);
+    expect(read('Languages agree')).toBe(false);
+  });
+
+  it('knows an automated browser by what it says', () => {
+    expect(read('Not automated')).toBe(true);
+
+    Object.defineProperty(window.navigator, 'webdriver', {
+      configurable: true,
+      value: true,
+    });
+    try {
+      expect(read('Not automated')).toEqual({
+        value: false,
+        note: 'webdriver',
+      });
+    } finally {
+      delete window.navigator.webdriver;
+    }
+  });
+
+  it('knows a headless one by its name', () => {
+    vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue(
+      'Mozilla/5.0 (X11; Linux x86_64) HeadlessChrome/149.0.0.0 Safari/537.36'
+    );
+    expect(read('Not automated')).toEqual({ value: false, note: 'headless' });
+  });
+
+  it('names the functions that are not the browser’s own', () => {
+    // (jsdom’s are written in JavaScript, and the test setup replaces
+    // toDataURL, so what it finds here is those; a real browser finds none.)
+    const before = read('Browser functions untouched');
+    expect(before.value).toBe(false);
+    expect(before.note).not.toContain('getTimezoneOffset');
+
+    const original = Date.prototype.getTimezoneOffset;
+    Date.prototype.getTimezoneOffset = () => 0;
+    try {
+      expect(read('Browser functions untouched').note).toContain(
+        'getTimezoneOffset'
+      );
+    } finally {
+      Date.prototype.getTimezoneOffset = original;
+    }
+  });
+
+  it('cannot read a canvas where there is none', () => {
+    // jsdom has none, and a missing canvas is not tampering.
+    expect(read('Canvas untouched')).toBeUndefined();
+  });
+
+  it('cannot tell about a graphics card it cannot find', () => {
+    expect(read('Hardware GPU')).toBeUndefined();
+  });
+
+  it('checks the time zone against the IP country only when it is known', () => {
+    const row = rowOf(consistencyPanel, 'Time zone fits IP country');
+    expect(row.variant).toBe('auto');
+    expect(row.live).toHaveLength(1);
+  });
+});
+
+describe('the Preferences chips', () => {
+  const read = name => rowOf(preferencesPanel, name).value();
+
+  it('tick when the system asks for it, and cross when it does not', () => {
+    matchOnly(
+      '(prefers-reduced-transparency: reduce)',
+      '(forced-colors: none)'
+    );
+
+    expect(read('reducedTransparency')).toBe(true);
+    expect(read('forcedColors')).toBe(false);
+  });
+
+  it('say which contrast is asked for', () => {
+    matchOnly('(prefers-contrast: more)');
+    expect(read('contrast')).toEqual({ value: true, note: 'more' });
+    expect(rowOf(preferencesPanel, 'contrast').describe(read('contrast'))).toBe(
+      'true (more)'
+    );
+  });
+
+  it('cross a contrast of no preference', () => {
+    matchOnly('(prefers-contrast: no-preference)');
+    expect(read('contrast')).toBe(false);
+  });
+
+  it('say "No Support" for what the browser does not know', () => {
+    matchOnly();
+    expect(read('reducedTransparency')).toBe(NO_SUPPORT);
+    expect(read('contrast')).toBe(NO_SUPPORT);
+  });
+
+  it('are chips, which can be live', () => {
+    for (const name of [
+      'reducedMotion',
+      'contrast',
+      'reducedTransparency',
+      'reducedData',
+      'forcedColors',
+      'invertedColors',
+    ]) {
+      const row = rowOf(preferencesPanel, name);
+      expect(row.display, name).toBe('chip');
+      expect(row.live, name).toHaveLength(1);
+    }
+  });
+});
+
+describe('the Media device chips', () => {
+  const stubDevices = devices =>
+    Object.defineProperty(window.navigator, 'mediaDevices', {
+      configurable: true,
+      value: {
+        enumerateDevices: vi.fn(async () => devices),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      },
+    });
+  const read = name => rowOf(mediaPanel, name).value();
+
+  it('is "No Support" where the browser cannot list devices', async () => {
+    await expect(read('Camera')).resolves.toBe(NO_SUPPORT);
+  });
+
+  it('crosses a device there is none of, and says so', async () => {
+    stubDevices([{ kind: 'audioinput', label: '' }]);
+    await expect(read('Camera')).resolves.toEqual({
+      value: false,
+      note: 'none',
+    });
+  });
+
+  it('ticks one that is there but nameless (permission not given)', async () => {
+    stubDevices([{ kind: 'videoinput', label: '' }]);
+    await expect(read('Camera')).resolves.toBe(true);
+  });
+
+  it('counts the ones it has been allowed to see', async () => {
+    stubDevices([
+      { kind: 'audioinput', label: 'Built-in Microphone' },
+      { kind: 'audioinput', label: 'USB Microphone' },
+      { kind: 'videoinput', label: 'FaceTime' },
+    ]);
+    await expect(read('Microphone')).resolves.toEqual({ value: true, note: 2 });
+    await expect(read('Camera')).resolves.toEqual({ value: true, note: 1 });
+    await expect(read('Speakers')).resolves.toEqual({
+      value: false,
+      note: 'none',
+    });
+  });
+
+  it('say how they read for a snapshot', () => {
+    const row = rowOf(mediaPanel, 'Camera');
+    expect(row.describe({ value: true, note: 2 })).toBe('true (2)');
+    expect(row.describe({ value: false, note: 'none' })).toBe('false (none)');
+  });
+});
+
+describe('Speech Voices', () => {
+  // The voices are looked up once per visit, so each test starts the page again.
+  const readWith = async synth => {
+    vi.resetModules();
+    if (synth) vi.stubGlobal('speechSynthesis', synth);
+    const { default: fresh } = await import('./media');
+    return rowOf(fresh, 'Speech Voices').value();
+  };
+  const synthWith = voices => ({
+    getVoices: () => voices,
+    addEventListener: vi.fn(),
+  });
+
+  it('is drawn as tags, and loaded on its own', () => {
+    const row = rowOf(mediaPanel, 'Speech Voices');
+    expect(row.display).toBe('tags');
+    expect(row.variant).toBe('auto');
+  });
+
+  it('is "No Support" where there is no speech', async () => {
+    await expect(readWith(null)).resolves.toBe(NO_SUPPORT);
+  });
+
+  it('is none where there are no voices to be had', async () => {
+    vi.useFakeTimers();
+    try {
+      const found = readWith(synthWith([]));
+      await vi.advanceTimersByTimeAsync(1600);
+      await expect(found).resolves.toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('counts the voices, then each language with its flag, its name and how many speak it', async () => {
+    const found = await readWith(
+      synthWith([
+        { lang: 'en-US' },
+        { lang: 'en-US' },
+        { lang: 'en_GB' },
+        { lang: 'fr-FR' },
+        { lang: 'ja' },
+      ])
+    );
+
+    expect(found).toEqual([
+      '5 voices',
+      { label: '🇬🇧 en-GB', title: 'British English: 1 voice' },
+      { label: '🇺🇸 en-US', title: 'American English: 2 voices' },
+      {
+        label: '🇫🇷 fr-FR',
+        title: expect.stringMatching(/^French.*: 1 voice$/),
+      },
+      // A language with no country has no flag.
+      { label: 'ja', title: 'Japanese: 1 voice' },
+    ]);
+  });
+});
+
+describe('the tooltips on values', () => {
+  const tip = (panel, name, ...args) => rowOf(panel, name).tip(...args);
+
+  it('explain the coded words a row can have, and have nothing to say for any other', () => {
+    expect(tip(localePanel, 'Hour Cycle', 'h23')).toMatch(/24-hour/);
+    expect(tip(localePanel, 'Hour Cycle', 'h99')).toBeUndefined();
+    expect(tip(audioPanel, 'state', 'suspended')).toMatch(/interact/);
+    expect(tip(securityPanel, 'doNotTrack', '1')).toMatch(/not to track/);
+    expect(tip(preferencesPanel, 'pointer', 'coarse')).toMatch(/finger/);
+    expect(tip(preferencesPanel, 'any-pointer', ['fine', 'coarse'])).toMatch(
+      /^fine: .*; coarse: /
+    );
+    expect(tip(networkPanel, 'type', 'wifi')).toBe('Connected over Wi-Fi.');
+  });
+
+  it('say what a tick or a cross means for that row', () => {
+    expect(tip(securityPanel, 'Automation (webdriver)', true)).toMatch(
+      /program is driving/
+    );
+    expect(tip(securityPanel, 'Automation (webdriver)', false)).toMatch(
+      /Nothing says/
+    );
+    expect(tip(preferencesPanel, 'reducedMotion', true)).toMatch(
+      /^Yes: .*animation/
+    );
+    expect(tip(preferencesPanel, 'forcedColors', false)).toMatch(/^No: /);
+    expect(tip(networkPanel, 'onLine', false)).toMatch(/offline/);
+  });
+
+  it('are on every check, and say what the cross found', () => {
+    for (const row of consistencyPanel.data) {
+      expect(row.tip, row.name).toBeTypeOf('function');
+    }
+    const row = rowOf(consistencyPanel, 'Platform fits User-Agent');
+    expect(row.tip(false, 'Win32')).toMatch(/\(Win32\)/);
+    expect(row.tip(undefined)).toMatch(/Couldn’t be checked/);
+  });
+
+  it('name the languages, the calendar and how digits are written', () => {
+    vi.spyOn(window.navigator, 'languages', 'get').mockReturnValue(['fr']);
+    const [french] = rowOf(localePanel, 'languages').value();
+
+    expect(french).toEqual({ label: 'fr', title: expect.any(String) });
+    expect(tip(localePanel, 'Calendar', 'gregory')).toMatch(/Gregorian/);
+    expect(tip(localePanel, 'Numbering System', 'latn')).toBe(
+      'Digits are written 1234567890.'
+    );
+  });
+
+  it('keep a language as plain text when it has no name to give', () => {
+    vi.spyOn(window.navigator, 'languages', 'get').mockReturnValue(['zz-ZZ-x']);
+
+    const [tag] = rowOf(localePanel, 'languages').value();
+    expect(typeof tag === 'string' ? tag : tag.label).toBe('zz-ZZ-x');
+  });
+
+  it('say that the oldest values of the browser are kept for old websites', () => {
+    for (const name of ['appName', 'appCodeName', 'product', 'productSub']) {
+      expect(tip(browserPanel, name, 'x'), name).toMatch(/old websites/);
+    }
+  });
+
+  it('say what the connection rating and the screen mode mean', () => {
+    expect(tip(networkPanel, 'Connection', { effective: '4g' })).toMatch(
+      /video calls/
+    );
+    expect(tip(networkPanel, 'Connection', NO_SUPPORT)).toBeUndefined();
+
+    const mode = rowOf(displayPanel, 'Display Mode');
+    vi.stubGlobal('matchMedia', query => ({
+      matches: query === '(display-mode: standalone)',
+    }));
+    const { active, tips } = mode.value();
+    expect(active).toBe('standalone');
+    expect(tips.standalone).toMatch(/installed app/);
+    expect(tips.browser).toMatch(/ordinary browser/);
+  });
+
+  it('say how many of a kind of device there are, and what the browser keeps back', () => {
+    const camera = rowOf(mediaPanel, 'Camera');
+    expect(camera.tip(true)).toMatch(/hidden/);
+    expect(camera.tip(true, 2)).toBe('2 connected.');
+    expect(camera.tip(false, 'none')).toBe('None is connected.');
+    expect(camera.tip(undefined)).toBeUndefined();
+  });
+
+  it('name an automated browser’s Brands decoy, not just its version', async () => {
+    vi.stubGlobal('navigator', {
+      ...window.navigator,
+      userAgentData: {
+        brands: [
+          { brand: 'Not)A;Brand', version: '8' },
+          { brand: 'Chromium', version: '149' },
+        ],
+      },
+    });
+    const brands = await rowOf(browserPanel, 'Brands').value();
+
+    expect(brands[0].title).toMatch(/made-up name/);
+    expect(brands[1].title).toMatch(/Chromium 149\nThe open-source engine/);
+  });
+});

@@ -1,5 +1,6 @@
 import { NO_SUPPORT } from '../utils/format';
 import { yesNo } from '../utils/tips';
+import { isShortAppVersion } from '../utils/useragent';
 import { getClientHints, getParser } from './client';
 
 const uaData = () => window.navigator.userAgentData;
@@ -112,13 +113,22 @@ const data = [
   },
   {
     // The user agent again, less its "Mozilla/" (so usually just "Same as").
+    // Firefox only gives the start of it, which is nothing to point out.
     name: 'appVersion',
-    value: () => ({
-      text: window.navigator.appVersion,
-      other: window.navigator.userAgent.replace(/^Mozilla\//, ''),
-      otherName: 'userAgent',
-    }),
+    value: () => {
+      const { appVersion, userAgent } = window.navigator;
+      if (isShortAppVersion(appVersion, userAgent)) return appVersion;
+      return {
+        text: appVersion,
+        other: userAgent.replace(/^Mozilla\//, ''),
+        otherName: 'userAgent',
+      };
+    },
     display: 'same-as',
+    tip: value =>
+      typeof value === 'string'
+        ? 'Firefox shortens this on purpose. The rest is in userAgent.'
+        : undefined,
   },
   { name: 'appName', value: () => window.navigator.appName, tip: frozen },
   {

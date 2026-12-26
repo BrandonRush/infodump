@@ -8,10 +8,14 @@ function getOsName() {
   return name;
 }
 
+// What browsers say on every Mac newer than this, whatever it runs: Chrome and
+// Safari stop at 10.15.7, Firefox at 10.15.
+const FROZEN_MACOS = ['10.15', '10.15.7'];
+
 /**
  * The OS version, preferring User-Agent Client Hints, because the User-Agent
  * string is frozen on most platforms (Windows 11 says "Windows NT 10.0",
- * macOS says 10.15.7, Android says 10).
+ * macOS says 10.15 or 10.15.7, Android says 10).
  */
 const getOsInfo = onceUntilRefresh(async () => {
   const os = getParser().getOS();
@@ -30,7 +34,7 @@ const getOsInfo = onceUntilRefresh(async () => {
   } else if (os.name === 'Windows' && versionName === '10') {
     // Without client hints Windows 11 is indistinguishable from Windows 10.
     versionName = '10 or 11';
-  } else if (os.name === 'macOS' && version === '10.15.7') {
+  } else if (os.name === 'macOS' && FROZEN_MACOS.includes(version)) {
     version = `${version} (frozen by the browser)`;
     versionName = undefined;
   }

@@ -4,7 +4,14 @@ import StackedItem from './StackedItem';
 
 const SAMPLE = 'This is how I sound.';
 
-/** The voices the browser has, which it finishes loading a moment late. */
+// Some browsers never say that their voices have loaded, so look again after
+// as long as the Media panel waits for them.
+const LATE_MS = 1500;
+
+/**
+ * The voices the browser has, which it finishes loading a moment late. Once
+ * it is listening it looks again, for any that arrived since the first look.
+ */
 function useVoices() {
   const [voices, setVoices] = useState(
     () => window.speechSynthesis?.getVoices() ?? []
@@ -15,8 +22,13 @@ function useVoices() {
     if (!synth) return undefined;
 
     const read = () => setVoices(synth.getVoices());
-    synth.addEventListener('voiceschanged', read);
-    return () => synth.removeEventListener('voiceschanged', read);
+    synth.addEventListener?.('voiceschanged', read);
+    read();
+    const late = setTimeout(read, LATE_MS);
+    return () => {
+      synth.removeEventListener?.('voiceschanged', read);
+      clearTimeout(late);
+    };
   }, []);
 
   return voices;

@@ -105,7 +105,7 @@ const getVoices = once(
         read();
         return;
       }
-      synth.addEventListener('voiceschanged', read, { once: true });
+      synth.addEventListener?.('voiceschanged', read, { once: true });
       setTimeout(read, 1500);
     })
 );

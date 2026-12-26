@@ -1,18 +1,45 @@
+import { UNREACHABLE } from '../utils/format';
 import { onRefresh } from './client';
 
 // The site used to ask its own backend (api.infodump.io, no longer online) for
 // the visitor's IP address and the User-Agent header the server received.
 // Cloudflare's public trace endpoint reports both, allows cross-origin requests,
 // and needs no key. If the endpoint changes, this is the only file to update.
-const TRACE_URL = 'https://www.cloudflare.com/cdn-cgi/trace';
+//
+// Every site on Cloudflare has one. These are asked in turn, until one answers:
+// - cloudflare-ech.com takes Encrypted Client Hello, so it can say whether the
+//   browser used it;
+// - www.cloudflare.com doesn't, so what it says about that (always "plaintext")
+//   means nothing. Blockers also know it better: EasyPrivacy stops the trace on
+//   cloudflare.com and everything under it.
+const TRACES = [
+  { url: 'https://cloudflare-ech.com/cdn-cgi/trace', takesEch: true },
+  { url: 'https://www.cloudflare.com/cdn-cgi/trace', takesEch: false },
+];
 const IP_FALLBACK_URL = 'https://api.ipify.org?format=json';
 
-async function fetchTrace() {
-  const sent = Date.now();
-  const response = await fetch(TRACE_URL, { cache: 'no-store' });
-  if (!response.ok) throw new Error(`Trace request failed: ${response.status}`);
+// A request can be dropped without a word, so none is waited on for longer.
+const PATIENCE_MS = 5000;
 
-  const text = await response.text();
+/** The text at `url`, or an error if it doesn't come (in time, or at all). */
+async function fetchText(url) {
+  const giveUp = new AbortController();
+  const timer = setTimeout(() => giveUp.abort(), PATIENCE_MS);
+  try {
+    const response = await fetch(url, {
+      cache: 'no-store',
+      signal: giveUp.signal,
+    });
+    if (!response.ok) throw new Error(`Request failed: ${response.status}`);
+    return await response.text();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function readTrace({ url, takesEch }) {
+  const sent = Date.now();
+  const text = await fetchText(url);
   const received = Date.now();
   const fields = Object.fromEntries(
     text
@@ -23,8 +50,23 @@ async function fetchTrace() {
         return [line.slice(0, separator), line.slice(separator + 1)];
       })
   );
+  // A blocker can answer with an empty page, and a Wi-Fi sign-in with its own.
+  if (!fields.ip) throw new Error('The answer is not a trace');
+  if (!takesEch) delete fields.sni;
+
   // When the request left and when the answer arrived, by the local clock.
   return { fields, sent, received };
+}
+
+async function fetchTrace() {
+  for (const trace of TRACES) {
+    try {
+      return await readTrace(trace);
+    } catch (error) {
+      console.warn(`No trace from ${trace.url}:`, error);
+    }
+  }
+  throw new Error('Cloudflare could not be reached');
 }
 
 let tracePromise;
@@ -45,6 +87,19 @@ function getTrace() {
   return tracePromise;
 }
 
+/**
+ * Wraps a row's `read`, which needs something from the trace, so that the row
+ * says when there was no trace to read rather than that nothing was found.
+ */
+export const orUnreachable = read => async () => {
+  try {
+    await getTrace();
+  } catch {
+    return UNREACHABLE;
+  }
+  return read();
+};
+
 async function traceField(field) {
   try {
     return (await getTrace()).fields[field];
@@ -59,8 +114,7 @@ export async function getIP() {
   if (ip) return ip;
 
   try {
-    const response = await fetch(IP_FALLBACK_URL);
-    return (await response.json()).ip;
+    return JSON.parse(await fetchText(IP_FALLBACK_URL)).ip;
   } catch (error) {
     console.warn('Could not look up the IP address:', error);
     return undefined;
@@ -74,6 +128,8 @@ export const getKeyExchange = () => traceField('kex');
 export const getCountryCode = () => traceField('loc');
 export const getDataCenter = () => traceField('colo');
 export const getWarp = () => traceField('warp');
+/** "encrypted" or "plaintext": how the site's name was sent. Undefined if the address asked can't tell. */
+export const getSni = () => traceField('sni');
 
 /**
  * How far (in milliseconds) this device's clock is ahead of Cloudflare's, or

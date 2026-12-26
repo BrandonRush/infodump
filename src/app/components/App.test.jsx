@@ -654,6 +654,43 @@ describe('live updates', () => {
     }
   });
 
+  test('says when Cloudflare can’t be reached, until it can', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    render(<App />);
+
+    const rowOf = name => screen.getByText(name).closest('article');
+    const rows = [
+      'IP Address',
+      'Country',
+      'Cloudflare Data Center',
+      'User Agent (HTTP Header)',
+      'Transport',
+      'Clock vs Cloudflare',
+    ];
+    await waitFor(() =>
+      expect(screen.getAllByText('Couldn’t reach Cloudflare')).toHaveLength(
+        rows.length
+      )
+    );
+    for (const name of rows) {
+      expect(rowOf(name), name).toHaveTextContent('Couldn’t reach Cloudflare');
+      expect(
+        rowOf(name).querySelector('.item-container-value'),
+        name
+      ).toHaveAttribute('data-tip', expect.stringMatching(/blocker/));
+    }
+
+    vi.mocked(fetch).mockImplementation(
+      async () => new Response(TRACE, { status: 200 })
+    );
+    fire('online');
+    expect(await screen.findByText('203.0.113.7')).toBeVisible();
+    await waitFor(() =>
+      expect(screen.queryByText('Couldn’t reach Cloudflare')).toBeNull()
+    );
+  });
+
   test('asks again who the server sees you as when the network comes back', async () => {
     render(<App />);
     expect(await screen.findByText('203.0.113.7')).toBeVisible();

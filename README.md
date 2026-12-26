@@ -278,7 +278,11 @@ npm run dev      # dev server with hot reload
   non-Chromium browsers report less, and those rows show a "No Support" cross or
   a "Not Found" question mark.
 - **IP address and HTTP details** are read from Cloudflare's public
-  `/cdn-cgi/trace` endpoint (`src/app/data/api.js`). The app's former backend
+  `/cdn-cgi/trace` endpoint (`src/app/data/api.js`): on `cloudflare-ech.com`,
+  which can also say whether Encrypted Client Hello was used, then on
+  `www.cloudflare.com` if that doesn't answer (`api.ipify.org` is a last resort
+  for the address). When neither does, the rows say "Couldn't reach Cloudflare";
+  wrap a new row's function in `orUnreachable()` for the same. The app's former backend
   (`api.infodump.io`) no longer exists.
 
 ## Deployment

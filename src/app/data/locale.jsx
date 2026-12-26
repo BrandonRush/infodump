@@ -1,6 +1,12 @@
 import { NO_SUPPORT } from '../utils/format';
-import { calendarName, digitsIn, languageName, meanings } from '../utils/tips';
-import { getClockOffset } from './api';
+import {
+  calendarName,
+  digitsIn,
+  languageName,
+  meanings,
+  unreachable,
+} from '../utils/tips';
+import { getClockOffset, orUnreachable } from './api';
 import { onNetworkSwitch, onWindow } from './live';
 
 const { navigator } = window;
@@ -92,8 +98,9 @@ const data = [
   { name: 'Daylight Saving', value: getDaylightSaving, live: RETURNED },
   {
     name: 'Clock vs Cloudflare',
-    value: getClockSkew,
+    value: orUnreachable(getClockSkew),
     variant: 'auto',
+    tip: unreachable,
     live: [onNetworkSwitch],
     snapshot: false,
   },

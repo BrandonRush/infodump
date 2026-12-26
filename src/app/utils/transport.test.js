@@ -63,6 +63,18 @@ describe('transportParts', () => {
     ).toEqual(['HTTP/2', 'TLS 1.3', 'X25519MLKEM768']);
   });
 
+  it('says whether the site’s name was encrypted, before the key exchange', () => {
+    expect(
+      transportParts({ http: 'h2', kex: 'X25519', sni: 'encrypted' })
+    ).toEqual(['HTTP/2', 'ECH', 'X25519']);
+    expect(transportParts({ http: 'h2', sni: 'plaintext' })).toEqual([
+      'HTTP/2',
+      'No ECH',
+    ]);
+    // "off" is a connection with no name in it to hide.
+    expect(transportParts({ http: 'h2', sni: 'off' })).toEqual(['HTTP/2']);
+  });
+
   it('skips what the server did not say', () => {
     expect(transportParts({ tls: 'TLSv1.3' })).toEqual(['TLS 1.3']);
     expect(transportParts({})).toEqual([]);
@@ -95,6 +107,13 @@ describe('what each part means', () => {
     expect(describeKex('MadeUp9000')).toBeUndefined();
     expect(describeKex('')).toBeUndefined();
     expect(describeKex(undefined)).toBeUndefined();
+  });
+
+  it('says what encrypting the site’s name does', () => {
+    const [yes] = transportTags({ sni: 'encrypted' });
+    const [no] = transportTags({ sni: 'plaintext' });
+    expect(yes.tip).toMatch(/^Encrypted Client Hello: .*hidden/);
+    expect(no.tip).toMatch(/^No Encrypted Client Hello: .*secure DNS/);
   });
 
   it('pairs each part there is with what it means', () => {

@@ -1,5 +1,5 @@
 // How the connection to the server is described: the HTTP version, the TLS
-// version and the key exchange, as the trace endpoint and the browser spell
+// version, the key exchange and whether the site's name was encrypted, as the trace endpoint and the browser spell
 // them (which isn't the same way).
 
 /** "HTTP/2" for "h2" or "http/2", and so on; anything unknown is left as it is. */
@@ -71,14 +71,29 @@ export function describeKex(kex) {
   return undefined;
 }
 
-/** The parts of a `{ http, tls, kex }` that there are, as `{ label, tip }`. */
-export const transportTags = ({ http, tls, kex }) =>
+// How the site's name (the "SNI") was sent. A connection can also have none
+// ("off"), which says nothing.
+const ECH = {
+  encrypted: {
+    label: 'ECH',
+    tip: 'Encrypted Client Hello: the name of the site was hidden from your network as you connected.',
+  },
+  plaintext: {
+    label: 'No ECH',
+    tip: 'No Encrypted Client Hello: your network could see the name of the site you connected to. Browsers that can hide it usually need secure DNS turned on.',
+  },
+};
+
+/** The parts of a `{ http, tls, kex, sni }` that there are, as `{ label, tip }`. */
+export const transportTags = ({ http, tls, kex, sni }) =>
   [
     { label: formatProtocol(http), tip: describeProtocol(http) },
     { label: formatTls(tls), tip: describeTls(tls) },
+    Object.hasOwn(ECH, sni ?? '') ? ECH[sni] : {},
+    // Last, so that its "Post-quantum" shield comes right after it.
     { label: String(kex ?? '').trim(), tip: describeKex(kex) },
   ].filter(tag => tag.label);
 
-/** The parts of a `{ http, tls, kex }` that there are, as written on the page. */
+/** The parts of a `{ http, tls, kex, sni }` that there are, as written on the page. */
 export const transportParts = value =>
   transportTags(value).map(tag => tag.label);

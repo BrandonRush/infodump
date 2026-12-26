@@ -29,6 +29,19 @@ const COMMENT_ROLES = [
 ];
 
 /**
+ * Whether `appVersion` is the short form Firefox gives on purpose: just
+ * "5.0 (Macintosh)", where other browsers repeat the whole User-Agent. The
+ * system in it still has to be the one a Firefox User-Agent starts with.
+ */
+export function isShortAppVersion(appVersion, userAgent) {
+  const system = /^5\.0 \(([^;)]+)\)$/.exec(appVersion ?? '')?.[1];
+  const full = /^Mozilla\/5\.0 \(([^)]*)\) Gecko\//.exec(userAgent ?? '')?.[1];
+  if (!system || !full?.startsWith(system)) return false;
+  // "Windows" stands for "Windows NT 10.0", but "Mac" isn't "Macintosh".
+  return !/^\w/.test(full.slice(system.length));
+}
+
+/**
  * Breaks a User-Agent string into its parts, each `{ text, role }`: `role` is
  * what it is for (the real browser, the platform, a compatibility claim, the
  * device, or something else).

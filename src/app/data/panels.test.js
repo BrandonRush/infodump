@@ -1,6 +1,8 @@
+import { Buffer } from 'node:buffer';
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { NO_SUPPORT } from '../utils/format';
+import { NO_SUPPORT, SUPPORTED } from '../utils/format';
 import { forgetReadings } from './client';
 import audioPanel from './audio';
 import browserPanel from './browser';
@@ -9,6 +11,7 @@ import displayPanel from './display';
 import localePanel from './locale';
 import mediaPanel from './media';
 import networkPanel from './network';
+import osPanel from './operatingsystem';
 import preferencesPanel from './preferences';
 import securityPanel from './security';
 
@@ -133,6 +136,107 @@ describe('the Consistency panel', () => {
     const row = rowOf(consistencyPanel, 'Time zone fits IP country');
     expect(row.variant).toBe('auto');
     expect(row.live).toHaveLength(1);
+  });
+});
+
+const stubNavigator = values => {
+  for (const [name, value] of Object.entries(values)) {
+    vi.spyOn(window.navigator, name, 'get').mockReturnValue(value);
+  }
+};
+
+const FIREFOX_ON_MAC =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0';
+
+describe('the Operating System row', () => {
+  const read = userAgent => {
+    stubNavigator({ userAgent });
+    return rowOf(osPanel, 'Operating System').value();
+  };
+
+  it('does not pass off the macOS version Firefox always gives as the real one', async () => {
+    await expect(read(FIREFOX_ON_MAC)).resolves.toBe(
+      'macOS 10.15 (frozen by the browser)'
+    );
+  });
+
+  it('says the same of the one Chrome and Safari give', async () => {
+    await expect(
+      read(
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15'
+      )
+    ).resolves.toBe('macOS 10.15.7 (frozen by the browser)');
+  });
+
+  it('believes any other version', async () => {
+    await expect(
+      read(
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.14; rv:78.0) Gecko/20100101 Firefox/78.0'
+      )
+    ).resolves.toBe('macOS 10.14 (Mojave)');
+  });
+});
+
+describe('the appVersion row', () => {
+  const row = rowOf(browserPanel, 'appVersion');
+
+  it('is plain text, with a word on why, when Firefox shortens it', () => {
+    stubNavigator({ userAgent: FIREFOX_ON_MAC, appVersion: '5.0 (Macintosh)' });
+    expect(row.value()).toBe('5.0 (Macintosh)');
+    expect(row.tip(row.value())).toMatch(/shortens/);
+  });
+
+  it('is held against the user agent in any other browser', () => {
+    const userAgent =
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36';
+    stubNavigator({ userAgent, appVersion: '5.0 (Windows)' });
+    expect(row.value()).toEqual({
+      text: '5.0 (Windows)',
+      other: userAgent.replace('Mozilla/', ''),
+      otherName: 'userAgent',
+    });
+    expect(row.tip(row.value())).toBeUndefined();
+  });
+});
+
+describe('the image format chips', () => {
+  // The picture a chip asks the browser to decode.
+  const pictureOf = async name => {
+    let src;
+    vi.stubGlobal(
+      'Image',
+      class {
+        set src(value) {
+          src = value;
+          queueMicrotask(() => this.onload());
+        }
+      }
+    );
+    await expect(rowOf(mediaPanel, name).value()).resolves.toBe(SUPPORTED);
+    return Buffer.from(src.split(',')[1], 'base64');
+  };
+
+  // A strict decoder turns down a file whose parts don't add up, which would
+  // look like a browser that can't read the format.
+  it('try an AVIF whose boxes end exactly where the file does', async () => {
+    const file = await pictureOf('AVIF');
+    const boxes = [];
+    let at = 0;
+    while (at + 8 <= file.length) {
+      const size = file.readUInt32BE(at);
+      boxes.push(file.toString('latin1', at + 4, at + 8));
+      expect(size).toBeGreaterThanOrEqual(8);
+      at += size;
+    }
+
+    expect(boxes).toEqual(['ftyp', 'meta', 'mdat']);
+    expect(at).toBe(file.length);
+  });
+
+  it('try a WebP that is as long as it says', async () => {
+    const file = await pictureOf('WebP');
+    expect(file.toString('latin1', 0, 4)).toBe('RIFF');
+    expect(file.readUInt32LE(4) + 8).toBe(file.length);
   });
 });
 

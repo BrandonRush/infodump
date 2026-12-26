@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UNREACHABLE } from '../utils/format';
 import {
   forgetTrace,
+  getClockOffset,
   getCountryCode,
   getDataCenter,
   getIP,
@@ -108,6 +109,57 @@ describe('whether the site’s name was encrypted', () => {
   it('is not known from the one that never does', async () => {
     answer({ [WWW]: say(trace({ sni: 'plaintext' })) });
     await expect(getSni()).resolves.toBeUndefined();
+  });
+});
+
+describe('how far apart the clocks are', () => {
+  const SECOND = 1798293584000; // the trace's `ts`, in milliseconds
+
+  /** Stops this device's clock at `sent` ms into that second; `wait` moves it on. */
+  const clock = sent => {
+    let now = SECOND + sent;
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    return { wait: ms => (now += ms) };
+  };
+
+  it('is a range: any part of the second, and any part of the wait', async () => {
+    const { wait } = clock(300);
+    answer({ [ECH]: () => (wait(80), say(trace())()) });
+
+    await expect(getClockOffset()).resolves.toEqual({ least: -700, most: 380 });
+  });
+
+  it('is no wider for the time an address that failed took', async () => {
+    const { wait } = clock(-3000);
+    answer({
+      [ECH]: () => {
+        wait(3300);
+        throw new TypeError('Failed to fetch');
+      },
+      [WWW]: () => (wait(80), say(trace())()),
+    });
+
+    await expect(getClockOffset()).resolves.toEqual({ least: -700, most: 380 });
+  });
+
+  it('is not known from an answer without a time', async () => {
+    for (const ts of ['', 'ts=\n', 'ts=soon\n', 'ts=0\n', 'ts=Infinity\n']) {
+      forgetTrace();
+      answer({ [ECH]: say(trace().replace(/ts=.*\n/, ts)) });
+      await expect(getClockOffset(), ts).resolves.toBeUndefined();
+    }
+  });
+
+  it('is not known when the clock was set back during the wait', async () => {
+    const { wait } = clock(300);
+    answer({ [ECH]: () => (wait(-60_000), say(trace())()) });
+
+    await expect(getClockOffset()).resolves.toBeUndefined();
+  });
+
+  it('is not known when nothing answers', async () => {
+    answer({});
+    await expect(getClockOffset()).resolves.toBeUndefined();
   });
 });
 

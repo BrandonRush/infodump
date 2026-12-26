@@ -2,7 +2,8 @@ import { Buffer } from 'node:buffer';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { NO_SUPPORT, SUPPORTED } from '../utils/format';
+import { NO_SUPPORT, SUPPORTED, UNREACHABLE } from '../utils/format';
+import { forgetTrace } from './api';
 import { forgetReadings } from './client';
 import audioPanel from './audio';
 import browserPanel from './browser';
@@ -174,6 +175,77 @@ describe('the Operating System row', () => {
         'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.14; rv:78.0) Gecko/20100101 Firefox/78.0'
       )
     ).resolves.toBe('macOS 10.14 (Mojave)');
+  });
+});
+
+describe('the Clock vs Cloudflare row', () => {
+  const row = rowOf(localePanel, 'Clock vs Cloudflare');
+  const TS = 1798293584; // Cloudflare's time: whole seconds, the rest cut off
+
+  // What the row says when, by this device's clock, the question left `sent`
+  // ms after that second began and the answer took `took` ms to come.
+  const read = (sent, took = 0, ts = `ts=${TS}.000`) => {
+    let now = TS * 1000 + sent;
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        now += took;
+        return new Response(`ip=203.0.113.7\n${ts}\n`, { status: 200 });
+      })
+    );
+    forgetTrace();
+    return row.value();
+  };
+
+  afterEach(() => forgetTrace());
+
+  it('is in sync for a right clock, whenever in the second it asks', async () => {
+    for (const sent of [-20, 0, 5, 250, 475, 700, 925, 979]) {
+      await expect(read(sent, 40), sent).resolves.toBe('In sync');
+    }
+  });
+
+  it('says roughly how far ahead or behind a wrong one is', async () => {
+    // Early and late in the second, for a clock five seconds out.
+    await expect(read(5005, 40)).resolves.toBe('About 5 s ahead');
+    await expect(read(5925, 40)).resolves.toBe('About 5 s ahead');
+    await expect(read(-4995, 40)).resolves.toBe('About 5 s behind');
+    await expect(read(-4075, 40)).resolves.toBe('About 5 s behind');
+    await expect(read(3_600_500)).resolves.toBe('About 3600 s ahead');
+  });
+
+  it('calls a clock wrong only when it must be half a second out', async () => {
+    await expect(read(1499)).resolves.toBe('In sync');
+    await expect(read(1500)).resolves.toBe('About 1 s ahead');
+    await expect(read(-499)).resolves.toBe('In sync');
+    await expect(read(-500)).resolves.toBe('About 1 s behind');
+  });
+
+  it('claims no more than a slow answer can tell', async () => {
+    // A right clock, however the wait was split between there and back.
+    await expect(read(-4400, 4500)).resolves.toBe('Within 6 s');
+    await expect(read(-1500, 4500)).resolves.toBe('Within 3 s');
+    await expect(read(900, 4500)).resolves.toBe('Within 6 s');
+    // From here on it could be two seconds out.
+    await expect(read(0, 1999)).resolves.toBe('In sync');
+    await expect(read(0, 2000)).resolves.toBe('Within 2 s');
+    // One that is wrong for certain is still said to be.
+    await expect(read(9000, 4500)).resolves.toBe('About 11 s ahead');
+  });
+
+  it('is not found when the answer has no time in it', async () => {
+    await expect(read(500, 40, 'colo=AKL')).resolves.toBeUndefined();
+    await expect(read(500, 40, 'ts=')).resolves.toBeUndefined();
+  });
+
+  it('says in its tooltip how far to trust it', async () => {
+    expect(row.tip(await read(500, 40))).toMatch(/^Within a second or two/);
+    expect(row.tip(await read(5500, 40))).toMatch(/a second or so off/);
+    expect(row.tip(await read(-4500, 40))).toMatch(/a second or so off/);
+    expect(row.tip(await read(-1500, 4500))).toMatch(/too slow/);
+    expect(row.tip(UNREACHABLE)).toMatch(/blocker/);
+    expect(row.tip(undefined)).toBeUndefined();
   });
 });
 

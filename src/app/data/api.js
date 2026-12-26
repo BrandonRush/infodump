@@ -132,17 +132,21 @@ export const getWarp = () => traceField('warp');
 export const getSni = () => traceField('sni');
 
 /**
- * How far (in milliseconds) this device's clock is ahead of Cloudflare's, or
- * undefined if that can't be worked out. The request is assumed to take as
- * long to arrive as the answer does to come back.
+ * How far this device's clock can be ahead of Cloudflare's, from the `least`
+ * to the `most`, in milliseconds (below zero is behind), or undefined if that
+ * can't be worked out. It is a range because `ts` is in whole seconds, the
+ * rest cut off, and was written at some moment between asking and hearing back.
  */
 export async function getClockOffset() {
   try {
     const { fields, sent, received } = await getTrace();
-    const serverTime = Number(fields.ts) * 1000;
-    return Number.isFinite(serverTime)
-      ? (sent + received) / 2 - serverTime
-      : undefined;
+    const second = Number(fields.ts) * 1000;
+    // An empty `ts` counts as 0, and a clock set back during the wait
+    // can't be compared.
+    if (!Number.isFinite(second) || second <= 0 || received < sent) {
+      return undefined;
+    }
+    return { least: sent - (second + 1000), most: received - second };
   } catch (error) {
     console.warn('Could not compare clocks with the trace endpoint:', error);
     return undefined;

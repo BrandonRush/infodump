@@ -20,8 +20,9 @@ function Shield() {
 
 /**
  * How the connection to the server is made, as tags: the HTTP version, the TLS
- * version and the key exchange. A key exchange that mixes in a post-quantum
- * algorithm gets a shield tag as well. The value is `{ http, tls, kex }`.
+ * version, the key exchange and whether the site's name was encrypted. A key
+ * exchange that mixes in a post-quantum algorithm gets a shield tag as well.
+ * The value is `{ http, tls, kex, sni }`.
  */
 export default function Transport({ data, value, copyable }) {
   const parts = transportParts(value);

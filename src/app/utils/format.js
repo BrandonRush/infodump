@@ -3,6 +3,8 @@ import { isValidElement } from 'react';
 export const NOT_FOUND = 'Not Found';
 export const NO_SUPPORT = 'No Support';
 export const SUPPORTED = 'Supported';
+// What a row says when it needed an answer from Cloudflare and got none.
+export const UNREACHABLE = 'Couldn’t reach Cloudflare';
 
 /** "Supported" for a truthy flag, the "No Support" badge for anything else. */
 export const formatSupport = flag => (flag ? SUPPORTED : NO_SUPPORT);

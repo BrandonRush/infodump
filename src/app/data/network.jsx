@@ -3,9 +3,10 @@ import {
   countryFlag,
   formatSupport,
   NO_SUPPORT,
+  UNREACHABLE,
   withUnit,
 } from '../utils/format';
-import { meanings, yesNo } from '../utils/tips';
+import { meanings, unreachable, yesNo } from '../utils/tips';
 import { transportParts } from '../utils/transport';
 import { peerConnectionClass } from '../utils/webrtc';
 import {
@@ -15,8 +16,10 @@ import {
   getHttpVersion,
   getIP,
   getKeyExchange,
+  getSni,
   getTlsVersion,
   getWarp,
+  orUnreachable,
 } from './api';
 import { chip } from './flags';
 import { poll } from './history';
@@ -28,6 +31,9 @@ const getConnection = () => window.navigator.connection;
 // What the server saw of us is asked for again when the network switches.
 const SERVER_SIDE = [onNetworkSwitch];
 const CONNECTION = [onEvent(getConnection, 'change')];
+
+// It has a second place to come from, so it is only missing if both failed.
+const getAddress = async () => (await getIP()) ?? UNREACHABLE;
 
 async function getCountry() {
   const code = await getCountryCode();
@@ -75,14 +81,15 @@ async function getWarpOn() {
   return warp !== 'off';
 }
 
-/** How the connection to the server was made: `{ http, tls, kex }`. */
+/** How the connection to the server was made: `{ http, tls, kex, sni }`. */
 async function getTransport() {
-  const [http, tls, kex] = await Promise.all([
+  const [http, tls, kex, sni] = await Promise.all([
     getHttpVersion(),
     getTlsVersion(),
     getKeyExchange(),
+    getSni(),
   ]);
-  return http || tls || kex ? { http, tls, kex } : undefined;
+  return http || tls || kex ? { http, tls, kex, sni } : undefined;
 }
 
 // How the browser rates a connection: by the speed it has measured lately.
@@ -92,6 +99,13 @@ const RATINGS = meanings({
   '2g': 'Rated 2g from measured speed: only small pages load quickly.',
   'slow-2g': 'Rated slow-2g from measured speed: barely usable.',
 });
+
+// Only Cloudflare can say, so no answer means it couldn't be asked.
+const WARP_UNKNOWN = 'Not known: Cloudflare couldn’t be asked.';
+const WARP = yesNo(
+  'The server saw you behind Cloudflare WARP, its own VPN.',
+  'You are not using Cloudflare WARP.'
+);
 
 // How many of the four bars each effective connection type gets.
 const SIGNAL_LEVELS = { 'slow-2g': 1, '2g': 2, '3g': 3, '4g': 4 };
@@ -124,29 +138,44 @@ function getConnectionSummary() {
 }
 
 const data = [
-  { name: 'IP Address', value: getIP, variant: 'auto', live: SERVER_SIDE },
-  { name: 'Country', value: getCountry, variant: 'auto', live: SERVER_SIDE },
   {
-    name: 'Cloudflare Data Center',
-    value: getDataCenterName,
+    name: 'IP Address',
+    value: getAddress,
     variant: 'auto',
     live: SERVER_SIDE,
+    tip: unreachable,
+  },
+  {
+    name: 'Country',
+    value: orUnreachable(getCountry),
+    variant: 'auto',
+    live: SERVER_SIDE,
+    tip: unreachable,
+  },
+  {
+    name: 'Cloudflare Data Center',
+    value: orUnreachable(getDataCenterName),
+    variant: 'auto',
+    live: SERVER_SIDE,
+    tip: unreachable,
     keywords: ['Colo', 'Datacenter'],
   },
   {
     name: 'User Agent (HTTP Header)',
-    value: getHeaderUserAgent,
+    value: orUnreachable(getHeaderUserAgent),
     variant: 'auto',
     display: 'same-as',
     live: SERVER_SIDE,
+    tip: unreachable,
   },
   {
     name: 'Transport',
-    value: getTransport,
+    value: orUnreachable(getTransport),
     variant: 'auto',
     display: 'transport',
     weight: 2.5,
     live: SERVER_SIDE,
+    tip: unreachable,
     keywords: [
       'HTTP Version',
       'TLS Version',
@@ -154,6 +183,8 @@ const data = [
       'HTTP/2',
       'HTTP/3',
       'Post-quantum',
+      'Encrypted Client Hello',
+      'SNI',
     ],
     describe: value => transportParts(value).join(', '),
   },
@@ -209,10 +240,7 @@ const data = [
   chip({ name: 'API Support', value: () => formatSupport(getConnection()) }),
   chip({
     name: 'WARP',
-    tip: yesNo(
-      'The server saw you behind Cloudflare WARP, its own VPN.',
-      'You are not using Cloudflare WARP.'
-    ),
+    tip: value => (value === undefined ? WARP_UNKNOWN : WARP(value)),
     value: getWarpOn,
     variant: 'auto',
     live: SERVER_SIDE,

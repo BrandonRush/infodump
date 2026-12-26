@@ -1,3 +1,5 @@
+import { UNREACHABLE } from './format';
+
 /**
  * What a row's `tip` says about its value, or undefined. (A `tip` is
  * `(value, note) => text` on the row, where `note` is the extra word a chip
@@ -11,6 +13,12 @@ export function tipFor(row, value, note) {
     return undefined;
   }
 }
+
+/** A `tip` for a row that asks Cloudflare: says why there may be no answer. */
+export const unreachable = value =>
+  value === UNREACHABLE
+    ? 'Nothing answered. An ad or tracker blocker can stop the request, and so can being offline.'
+    : undefined;
 
 /**
  * A `tip` for a row whose value is one of a few coded words ("h12",

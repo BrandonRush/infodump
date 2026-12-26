@@ -55,13 +55,38 @@ function getFirstDayOfWeek() {
   return WEEKDAYS[week?.firstDay - 1] ?? NO_SUPPORT;
 }
 
+const IN_SYNC = 'In sync';
+
 async function getClockSkew() {
   const offset = await getClockOffset();
-  if (!Number.isFinite(offset)) return undefined;
+  if (!offset) return undefined;
 
-  const seconds = (Math.abs(offset) / 1000).toFixed(2);
-  if (seconds === '0.00') return 'In sync';
-  return offset > 0 ? `${seconds} s ahead` : `${seconds} s behind`;
+  const { least, most } = offset;
+  // Only a clock that must be half a second out is called wrong: with no
+  // margin, a nearly right one would be whenever it asked at the wrong moment.
+  if (least >= 500 || most <= -500) {
+    const middle = (least + most) / 2;
+    const seconds = Math.round(Math.abs(middle) / 1000);
+    return `About ${seconds} s ${middle > 0 ? 'ahead' : 'behind'}`;
+  }
+  // The range is a second wide and the wait on top, so after a long wait it
+  // is too wide to call the clocks in sync.
+  const furthest = Math.max(-least, most);
+  return furthest < 2000 ? IN_SYNC : `Within ${Math.ceil(furthest / 1000)} s`;
+}
+
+/** How far to trust what `getClockSkew` said. */
+function clockTip(text) {
+  if (text === IN_SYNC) {
+    return 'Within a second or two of Cloudflare’s clock. Cloudflare only gives whole seconds, so a smaller difference can’t be seen.';
+  }
+  if (/^About/.test(text)) {
+    return 'Cloudflare only gives whole seconds, so this can be a second or so off, and more when its answer is slow.';
+  }
+  if (/^Within/.test(text)) {
+    return 'The answer was too slow to compare the clocks more closely.';
+  }
+  return unreachable(text);
 }
 
 /**
@@ -100,7 +125,7 @@ const data = [
     name: 'Clock vs Cloudflare',
     value: orUnreachable(getClockSkew),
     variant: 'auto',
-    tip: unreachable,
+    tip: clockTip,
     live: [onNetworkSwitch],
     snapshot: false,
   },

@@ -15,6 +15,7 @@ import {
 import { useColumnCount } from '../../hooks/useColumnCount';
 import { usePanelLayout } from '../../hooks/usePanelLayout';
 import { queryFromUrl, searchPanels, urlWithQuery } from '../../utils/search';
+import Header from '../Header/Header';
 import PanelBoard from '../PanelBoard/PanelBoard';
 import SearchBar from '../SearchBar/SearchBar';
 import Toolbar from '../Toolbar/Toolbar';
@@ -35,7 +36,8 @@ const isTyping = target =>
     ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 
 /**
- * Every panel, open, in columns that can be rearranged by dragging. Searching
+ * The search box (up in the header, beside the site's name) and, under it,
+ * every panel, open, in columns that can be rearranged by dragging. Searching
  * hides the panels that don't match instead of re-flowing them, so each panel
  * keeps its place and its state (for example a revealed canvas fingerprint).
  * It finds panels by their names and rows by what they say ("NZ" finds the
@@ -102,31 +104,35 @@ export default function PanelManager({ panels }) {
   }, []);
 
   return (
-    <main className="container">
-      <SearchBar
-        inputRef={searchBox}
-        value={query}
-        onChange={event => search(event.target.value)}
-        onClear={() => search('')}
-      />
-      <Toolbar />
-      {found?.titles.size === 0 && (
-        <p className="no-results" role="status">
-          No panels match “{query.trim()}”.
-        </p>
-      )}
-      <PanelBoard
-        panels={found?.panels ?? panels}
-        columns={layout.columns}
-        onChange={layout.save}
-        isShown={isShown}
-        locked={searching}
-      />
-      {layout.customized && !searching && (
-        <button type="button" className="layout-reset" onClick={layout.reset}>
-          Reset layout
-        </button>
-      )}
-    </main>
+    <>
+      <Header>
+        <SearchBar
+          inputRef={searchBox}
+          value={query}
+          onChange={event => search(event.target.value)}
+          onClear={() => search('')}
+        />
+      </Header>
+      <main className="container">
+        <Toolbar />
+        {found?.titles.size === 0 && (
+          <p className="no-results" role="status">
+            No panels match “{query.trim()}”.
+          </p>
+        )}
+        <PanelBoard
+          panels={found?.panels ?? panels}
+          columns={layout.columns}
+          onChange={layout.save}
+          isShown={isShown}
+          locked={searching}
+        />
+        {layout.customized && !searching && (
+          <button type="button" className="layout-reset" onClick={layout.reset}>
+            Reset layout
+          </button>
+        )}
+      </main>
+    </>
   );
 }

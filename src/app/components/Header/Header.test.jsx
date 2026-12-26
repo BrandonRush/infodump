@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { expect, test } from 'vitest';
 
 import Header from './Header';
@@ -10,7 +10,14 @@ test('Header renders the site name as a heading', () => {
   ).toBeInTheDocument();
 });
 
-test('Header is only the name (the buttons are under the search box)', () => {
-  render(<Header />);
+test('Header puts what it is given beside the name, and adds no buttons', () => {
+  render(
+    <Header>
+      <input aria-label="Search" />
+    </Header>
+  );
+  expect(
+    within(screen.getByRole('banner')).getByRole('textbox', { name: 'Search' })
+  ).toBeInTheDocument();
   expect(screen.queryByRole('button')).not.toBeInTheDocument();
 });

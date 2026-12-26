@@ -1,25 +1,28 @@
 @use '../utils/colors' as *;
 @use '../utils/typography' as *;
 
-// The title, centred, over the same width and padding as .container.
+// The title and the search box side by side, over the same width and padding
+// as .container, so they line up with the panels.
 header {
   display: flex;
-  justify-content: center;
+  align-items: center;
+  gap: clamp(0.75rem, 2vw, 1.5rem);
   width: 100%;
   max-width: 1450px;
   margin: 0 auto;
-  padding: 0 15px;
+  padding: 1rem 15px 0.75rem;
 }
 
 .title {
   @include logo-text;
 
-  line-height: 1.5;
-  margin-top: 3rem;
-  margin-bottom: 3rem;
+  flex: none;
+  margin: 0;
+  line-height: 1;
 }
 
 .title .icon {
+  margin-right: 0.3em;
   color: tone('accent');
 }
 

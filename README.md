@@ -227,7 +227,8 @@ npm run dev      # dev server with hot reload
 - **Toolbar:** the row of chip-style buttons under the search box
   (`src/app/components/Toolbar/`; the `chip-button` class in
   `src/styles/components/_toolbar.scss`) holds the page-wide controls: Fingerprint
-  (the lens) and Refresh. Add a new one there. The header is only the title.
+  (the lens) and Refresh. Add a new one there. The header is only the
+  title and the search box.
 - **Tooltips:** hovering a value (or focusing it with the keyboard) says what it
   means, and hovering an icon says what the icon means ("Supported", "Not
   decided yet: the browser asks the first time a site uses it", "Post-quantum").

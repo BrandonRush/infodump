@@ -53,7 +53,11 @@ describe('App', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       'infodump'
     );
-    expect(screen.getByRole('textbox', { name: 'Search' })).toBeVisible();
+    expect(
+      within(screen.getByRole('banner')).getByRole('textbox', {
+        name: 'Search',
+      })
+    ).toBeVisible();
     expect(panelHeadings().map(heading => heading.textContent)).toEqual(
       PANEL_TITLES
     );

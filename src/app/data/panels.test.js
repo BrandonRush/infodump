@@ -372,6 +372,23 @@ describe('Speech Voices', () => {
     }
   });
 
+  it('finds voices in a browser that has no way to say they have loaded', async () => {
+    vi.useFakeTimers();
+    try {
+      let voices = [];
+      const found = readWith({ getVoices: () => voices });
+      await vi.advanceTimersByTimeAsync(500);
+      voices = [{ lang: 'ja' }, { lang: 'ja' }];
+      await vi.advanceTimersByTimeAsync(1100);
+      await expect(found).resolves.toEqual([
+        '2 voices',
+        { label: 'ja', title: 'Japanese: 2 voices' },
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('counts the voices, then each language with its flag, its name and how many speak it', async () => {
     const found = await readWith(
       synthWith([

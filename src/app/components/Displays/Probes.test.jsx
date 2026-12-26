@@ -6,6 +6,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useLayoutEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import CameraTest from './CameraTest';
@@ -631,6 +632,50 @@ describe('VoiceTest', () => {
     act(() => synth.announce());
     expect(screen.getByRole('combobox', { name: 'Voice' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Play' })).toBeEnabled();
+  });
+
+  it('does not miss voices that load before it has started listening', () => {
+    const synth = stubSpeech([]);
+    // Layout effects run once the page is drawn, but before the effect that
+    // starts listening: the voices arrive, and are announced, in between.
+    const Arrival = () => {
+      useLayoutEffect(() => {
+        synth.voices = voices;
+        synth.announce();
+      }, []);
+      return null;
+    };
+    render(
+      <>
+        <VoiceTest data={row('Voice Test')} value={{}} />
+        <Arrival />
+      </>
+    );
+
+    expect(screen.queryByText('No voices')).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Voice' })).toHaveValue('alex');
+  });
+
+  it('looks again in a browser that never says its voices have loaded', () => {
+    vi.useFakeTimers();
+    try {
+      const synth = stubSpeech([]);
+      delete synth.addEventListener;
+      delete synth.removeEventListener;
+      const { unmount } = render(
+        <VoiceTest data={row('Voice Test')} value={{}} />
+      );
+      expect(screen.getByRole('combobox', { name: 'Voice' })).toBeDisabled();
+
+      synth.voices = voices;
+      act(() => vi.advanceTimersByTime(1600));
+      expect(screen.getByRole('combobox', { name: 'Voice' })).toBeEnabled();
+
+      unmount();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('stops talking when it goes away', async () => {
